@@ -23,10 +23,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Generate Android project if needed
+      - name: Generate Android platform files
         run: |
           if [ ! -d android ]; then
-            flutter create . --platforms=android --org com.haychat.app
+            flutter create --platforms=android --org com.haychat.app /tmp/haychat-platform
+            cp -R /tmp/haychat-platform/android ./android
           fi
       - run: flutter pub get
       - run: flutter analyze
