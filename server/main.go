@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
+	"fmt"
 	"encoding/json"
+	"io"
 	"errors"
 	"log"
 	"net/http"
@@ -14,6 +17,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/yataypak/HayChat/server/migrations"
+	"github.com/yataypak/HayChat/server/internal/sms"
+	"github.com/yataypak/HayChat/server/internal/verification"
 )
 
 type response struct {
@@ -21,11 +26,13 @@ type response struct {
 	Service string `json:"service,omitempty"`
 	Version string `json:"version,omitempty"`
 	Error   string `json:"error,omitempty"`
+	VerificationToken string `json:"verification_token,omitempty"`
 }
 
 type api struct {
 	version string
 	db      *pgxpool.Pool
+	verification *verification.Service
 }
 
 func (a api) routes() http.Handler {
@@ -51,6 +58,8 @@ func (a api) routes() http.Handler {
 		}
 		writeJSON(w, http.StatusOK, response{OK: true, Service: "haychat-api", Version: a.version})
 	}))
+	mux.HandleFunc("/v1/auth/phone/request", method(http.MethodPost, a.requestPhoneCode))
+	mux.HandleFunc("/v1/auth/phone/verify", method(http.MethodPost, a.verifyPhoneCode))
 	mux.HandleFunc("/v1/meta", method(http.MethodGet, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, response{OK: true, Service: "haychat-api", Version: a.version})
 	}))
@@ -114,6 +123,78 @@ func openDatabase(ctx context.Context, databaseURL string) (*pgxpool.Pool, error
 	return pool, nil
 }
 
+
+type phoneRequest struct {
+	Phone string `json:"phone"`
+	Purpose string `json:"purpose"`
+}
+type phoneVerifyRequest struct {
+	Phone string `json:"phone"`
+	Purpose string `json:"purpose"`
+	Code string `json:"code"`
+}
+
+func decodeRequest(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil { writeJSON(w, http.StatusBadRequest, response{OK:false, Error:"invalid_request"}); return false }
+	if err := dec.Decode(&struct{}{}); err != io.EOF { writeJSON(w, http.StatusBadRequest, response{OK:false, Error:"invalid_request"}); return false }
+	return true
+}
+
+func (a api) requestPhoneCode(w http.ResponseWriter, r *http.Request) {
+	if a.verification == nil { writeJSON(w, http.StatusServiceUnavailable, response{OK:false, Error:"verification_unavailable"}); return }
+	var req phoneRequest
+	if !decodeRequest(w,r,&req) { return }
+	if err := a.verification.Request(r.Context(), req.Phone, verification.RemoteIP(r.RemoteAddr), req.Purpose); err != nil {
+		if errors.Is(err, verification.ErrRateLimited) { writeJSON(w,http.StatusTooManyRequests,response{OK:false,Error:"rate_limited"}); return }
+		if errors.Is(err, verification.ErrInvalidPhone) || errors.Is(err, verification.ErrInvalidCode) || strings.Contains(err.Error(),"unsupported verification purpose") {
+			writeJSON(w,http.StatusBadRequest,response{OK:false,Error:"invalid_request"}); return
+		}
+		log.Printf("phone verification request failed: %v", err)
+		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"verification_delivery_failed"})
+		return
+	}
+	writeJSON(w,http.StatusAccepted,response{OK:true,Service:"haychat-api"})
+}
+
+func (a api) verifyPhoneCode(w http.ResponseWriter, r *http.Request) {
+	if a.verification == nil { writeJSON(w, http.StatusServiceUnavailable, response{OK:false, Error:"verification_unavailable"}); return }
+	var req phoneVerifyRequest
+	if !decodeRequest(w,r,&req) { return }
+	token, err := a.verification.Verify(r.Context(),req.Phone,req.Purpose,req.Code)
+	if err != nil {
+		if errors.Is(err,verification.ErrInvalidCode) { writeJSON(w,http.StatusBadRequest,response{OK:false,Error:"invalid_or_expired_code"}); return }
+		log.Printf("phone verification failed: %v",err)
+		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"verification_failed"})
+		return
+	}
+	writeJSON(w,http.StatusOK,response{OK:true,Service:"haychat-api",VerificationToken:token})
+}
+
+func verificationFromEnvironment(db *pgxpool.Pool) *verification.Service {
+	if db == nil { return nil }
+	encoded := strings.TrimSpace(os.Getenv("HAYCHAT_OTP_HMAC_SECRET"))
+	secret, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil || len(secret) < 32 {
+		log.Print("phone verification disabled: HAYCHAT_OTP_HMAC_SECRET must be base64-encoded 32+ random bytes")
+		return nil
+	}
+	sender := sms.Twilio{
+		AccountSID: os.Getenv("TWILIO_ACCOUNT_SID"),
+		AuthToken: os.Getenv("TWILIO_AUTH_TOKEN"),
+		From: os.Getenv("TWILIO_FROM_NUMBER"),
+	}
+	service, err := verification.New(db,secret,sender)
+	if err != nil { log.Printf("phone verification disabled: %v",err); return nil }
+	if strings.TrimSpace(sender.AccountSID)=="" || strings.TrimSpace(sender.AuthToken)=="" || strings.TrimSpace(sender.From)=="" {
+		log.Print("phone verification disabled: configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER")
+		return nil
+	}
+	return service
+}
+
 func main() {
 	addr := strings.TrimSpace(os.Getenv("HAYCHAT_ADDR"))
 	if addr == "" {
@@ -135,7 +216,7 @@ func main() {
 		defer db.Close()
 	}
 	server := &http.Server{
-		Addr: addr, Handler: api{version: version, db: db}.routes(),
+		Addr: addr, Handler: api{version: version, db: db, verification: verificationFromEnvironment(db)}.routes(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
 	}
