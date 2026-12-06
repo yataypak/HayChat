@@ -22,6 +22,7 @@ import (
 
 var (
 	ErrRateLimited = errors.New("verification request rate limited")
+	ErrInvalidPhone = otp.ErrInvalidPhone
 	ErrInvalidCode = errors.New("verification code is invalid or expired")
 	ErrUnavailable = errors.New("phone verification is unavailable")
 )
