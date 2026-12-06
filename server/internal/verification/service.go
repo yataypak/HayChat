@@ -108,21 +108,22 @@ func (s *Service) Verify(ctx context.Context, phone, purpose, code string) (stri
 		FROM phone_verification_challenges
 		WHERE phone_e164=$1 AND purpose=$2 AND consumed_at IS NULL
 		ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, phone, purpose).Scan(&id, &expected, &expires, &attempts)
-	if err != nil { return "", ErrInvalidCode }
+	if errors.Is(err, pgx.ErrNoRows) { return "", ErrInvalidCode }
+	if err != nil { return "", errors.New("could not read verification challenge") }
 	now := s.now().UTC()
 	if attempts >= maxAttempts || !now.Before(expires) {
-		_, _ = tx.Exec(ctx, "UPDATE phone_verification_challenges SET consumed_at=$2 WHERE id=$1", id, now)
-		_ = tx.Commit(ctx)
+		if _, err = tx.Exec(ctx, "UPDATE phone_verification_challenges SET consumed_at=$2 WHERE id=$1", id, now); err != nil { return "", errors.New("could not expire verification challenge") }
+		if err = tx.Commit(ctx); err != nil { return "", errors.New("could not expire verification challenge") }
 		return "", ErrInvalidCode
 	}
 	valid, digestErr := otp.Verify(s.secret, phone, purpose, code, expected, expires, now)
 	if digestErr != nil { return "", ErrInvalidCode }
 	if !valid {
-		_, _ = tx.Exec(ctx, `UPDATE phone_verification_challenges
+		if _, err = tx.Exec(ctx, `UPDATE phone_verification_challenges
 			SET attempt_count=attempt_count+1,
 			    consumed_at=CASE WHEN attempt_count+1 >= $2 THEN $3 ELSE consumed_at END
-			WHERE id=$1`, id, maxAttempts, now)
-		_ = tx.Commit(ctx)
+			WHERE id=$1`, id, maxAttempts, now); err != nil { return "", errors.New("could not record verification attempt") }
+		if err = tx.Commit(ctx); err != nil { return "", errors.New("could not record verification attempt") }
 		return "", ErrInvalidCode
 	}
 	if _, err = tx.Exec(ctx, "UPDATE phone_verification_challenges SET consumed_at=$2 WHERE id=$1", id, now); err != nil {
