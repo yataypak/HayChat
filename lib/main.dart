@@ -2,8 +2,17 @@ import 'package:flutter/material.dart';
 
 void main() => runApp(const HayChatApp());
 
-class HayChatApp extends StatelessWidget {
+class HayChatApp extends StatefulWidget {
   const HayChatApp({super.key});
+
+  @override
+  State<HayChatApp> createState() => _HayChatAppState();
+}
+
+class _HayChatAppState extends State<HayChatApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  void _setTheme(ThemeMode mode) => setState(() => _themeMode = mode);
 
   @override
   Widget build(BuildContext context) {
@@ -11,11 +20,12 @@ class HayChatApp extends StatelessWidget {
     return MaterialApp(
       title: 'HayChat',
       debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.system,
+      themeMode: _themeMode,
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: emerald),
         scaffoldBackgroundColor: const Color(0xFFF7F9F8),
+        appBarTheme: const AppBarTheme(centerTitle: false),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
@@ -24,58 +34,103 @@ class HayChatApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
       ),
-      home: const HayChatHome(),
+      home: HayChatHome(onThemeChanged: _setTheme, themeMode: _themeMode),
     );
   }
 }
 
 class HayChatHome extends StatefulWidget {
-  const HayChatHome({super.key});
+  const HayChatHome({
+    super.key,
+    required this.onThemeChanged,
+    required this.themeMode,
+  });
+
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final ThemeMode themeMode;
 
   @override
   State<HayChatHome> createState() => _HayChatHomeState();
 }
 
 class _HayChatHomeState extends State<HayChatHome> {
-  int tab = 0;
+  int _tab = 0;
+  final _searchController = TextEditingController();
 
-  static const chats = [
-    ('HayChat Ekibi', 'Yeni özellikler yakında burada!', '09:42', 'H', 3),
-    ('Ayşe', 'Fotoğrafları gönderdim 🙂', '08:56', 'A', 0),
-    ('Mehmet', 'Tamamdır, görüşürüz.', 'Dün', 'M', 0),
-    ('Yazılım Topluluğu', 'Ali: Harika olmuş 🚀', 'Dün', 'Y', 12),
-    ('Aile', 'Akşam kaçta geliyorsun?', 'Pzt', 'A', 1),
+  static const _chats = [
+    _Chat('HayChat Ekibi', 'Yeni özellikler yakında burada!', '09:42', 'H', 3),
+    _Chat('Ayşe', 'Fotoğrafları gönderdim 🙂', '08:56', 'A', 0),
+    _Chat('Mehmet', 'Tamamdır, görüşürüz.', 'Dün', 'M', 0),
+    _Chat('Yazılım Topluluğu', 'Ali: Harika olmuş 🚀', 'Dün', 'Y', 12),
+    _Chat('Aile', 'Akşam kaçta geliyorsun?', 'Pzt', 'A', 1),
   ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _chatPage(context),
-      const _Placeholder(icon: Icons.groups_2_outlined, title: 'Topluluklar', text: 'Toplulukların burada görünecek.'),
-      const _Placeholder(icon: Icons.explore_outlined, title: 'Keşfet', text: 'Kanalları ve yeni içerikleri keşfet.'),
-      const _Placeholder(icon: Icons.settings_outlined, title: 'Ayarlar', text: 'Profil, gizlilik ve uygulama tercihleri.'),
+      _chatPage(),
+      const _FeaturePage(
+        icon: Icons.groups_2_outlined,
+        title: 'Topluluklar',
+        description: 'Gruplarını, duyuru kanallarını ve topluluklarını tek yerde yönet.',
+        features: ['Grup rolleri ve yönetici izinleri', 'Davet bağlantıları ve QR kodu', 'Konu başlıkları ve duyurular', 'Üye şikâyeti ve moderasyon'],
+      ),
+      const _FeaturePage(
+        icon: Icons.explore_outlined,
+        title: 'Keşfet',
+        description: 'İlgi alanlarına göre kanalları ve herkese açık toplulukları keşfet.',
+        features: ['Kategori ve kanal arama', 'Öne çıkan topluluklar', 'İçerik ve spam bildirme'],
+      ),
+      SettingsPage(
+        themeMode: widget.themeMode,
+        onThemeChanged: widget.onThemeChanged,
+      ),
     ];
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('HayChat', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.5)),
         actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.search_rounded)),
-          IconButton(onPressed: () {}, icon: const Icon(Icons.more_vert_rounded)),
+          IconButton(
+            tooltip: 'Ara',
+            onPressed: () => setState(() => _tab = 0),
+            icon: const Icon(Icons.search_rounded),
+          ),
+          IconButton(
+            tooltip: 'Yeni sohbet',
+            onPressed: _showNewChatInfo,
+            icon: const Icon(Icons.edit_square),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'settings') setState(() => _tab = 3);
+              if (value == 'profile') _showInfo('Profil', 'Profil ve hesap yönetimi, hesap servisi bağlandığında etkinleştirilecek.');
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'profile', child: Text('Profilim')),
+              PopupMenuItem(value: 'settings', child: Text('Ayarlar')),
+            ],
+          ),
         ],
       ),
-      body: IndexedStack(index: tab, children: pages),
-      floatingActionButton: tab == 0
+      body: IndexedStack(index: _tab, children: pages),
+      floatingActionButton: _tab == 0
           ? FloatingActionButton(
-              onPressed: () {},
+              onPressed: _showNewChatInfo,
               backgroundColor: const Color(0xFF087F67),
               foregroundColor: Colors.white,
               child: const Icon(Icons.chat_rounded),
             )
           : null,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (value) => setState(() => tab = value),
+        selectedIndex: _tab,
+        onDestinationSelected: (value) => setState(() => _tab = value),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Sohbetler'),
           NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Topluluk'),
@@ -86,15 +141,20 @@ class _HayChatHomeState extends State<HayChatHome> {
     );
   }
 
-  Widget _chatPage(BuildContext context) {
+  Widget _chatPage() {
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
           child: TextField(
+            controller: _searchController,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: 'Sohbetlerde ara',
               prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _searchController.text.isEmpty
+                  ? null
+                  : IconButton(onPressed: () => setState(_searchController.clear), icon: const Icon(Icons.close)),
               filled: true,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
             ),
@@ -123,42 +183,70 @@ class _HayChatHomeState extends State<HayChatHome> {
           ),
         ),
         Expanded(
-          child: ListView.separated(
-            itemCount: chats.length,
-            separatorBuilder: (_, __) => const Divider(height: 1, indent: 82),
-            itemBuilder: (context, index) {
-              final chat = chats[index];
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                leading: CircleAvatar(
-                  radius: 26,
-                  backgroundColor: const Color(0xFFE0F1EC),
-                  child: Text(chat.$4, style: const TextStyle(color: Color(0xFF087F67), fontWeight: FontWeight.bold)),
-                ),
-                title: Text(chat.$1, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(chat.$2, maxLines: 1, overflow: TextOverflow.ellipsis),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(chat.$3, style: Theme.of(context).textTheme.labelSmall),
-                    const SizedBox(height: 6),
-                    if (chat.$5 > 0)
-                      CircleAvatar(
-                        radius: 10,
-                        backgroundColor: const Color(0xFF087F67),
-                        child: Text('${chat.$5}', style: const TextStyle(color: Colors.white, fontSize: 10)),
-                      ),
-                  ],
-                ),
-                onTap: () {},
-              );
-            },
-          ),
+          child: Builder(builder: (context) {
+            final filtered = _chats.where((chat) => chat.name.toLowerCase().contains(_searchController.text.toLowerCase())).toList();
+            if (filtered.isEmpty) {
+              return const Center(child: Text('Aramanla eşleşen sohbet yok.'));
+            }
+            return ListView.separated(
+              itemCount: filtered.length,
+              separatorBuilder: (_, __) => const Divider(height: 1, indent: 82),
+              itemBuilder: (context, index) {
+                final chat = filtered[index];
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                  leading: CircleAvatar(
+                    radius: 26,
+                    backgroundColor: const Color(0xFFE0F1EC),
+                    child: Text(chat.initial, style: const TextStyle(color: Color(0xFF087F67), fontWeight: FontWeight.bold)),
+                  ),
+                  title: Text(chat.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(chat.message, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  trailing: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(chat.time, style: Theme.of(context).textTheme.labelSmall),
+                      const SizedBox(height: 6),
+                      if (chat.unread > 0)
+                        CircleAvatar(
+                          radius: 10,
+                          backgroundColor: const Color(0xFF087F67),
+                          child: Text('${chat.unread}', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                        ),
+                    ],
+                  ),
+                  onTap: () => _showInfo(chat.name, 'Bu sohbet şu anda örnek arayüz verisi kullanıyor. Gerçek mesajlaşma servisi sonraki geliştirme aşamasında bağlanacak.'),
+                );
+              },
+            );
+          }),
         ),
       ],
     );
   }
+
+  void _showNewChatInfo() => _showInfo('Yeni sohbet', 'Kişi arama ve güvenli sohbet başlatma, hesap ve kişi servisi eklendiğinde etkinleştirilecek.');
+
+  void _showInfo(String title, String message) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Tamam'))],
+      ),
+    );
+  }
+}
+
+class _Chat {
+  const _Chat(this.name, this.message, this.time, this.initial, this.unread);
+  final String name;
+  final String message;
+  final String time;
+  final String initial;
+  final int unread;
 }
 
 class _Status extends StatelessWidget {
@@ -187,26 +275,228 @@ class _Status extends StatelessWidget {
       );
 }
 
-class _Placeholder extends StatelessWidget {
-  const _Placeholder({required this.icon, required this.title, required this.text});
+class _FeaturePage extends StatelessWidget {
+  const _FeaturePage({required this.icon, required this.title, required this.description, required this.features});
   final IconData icon;
   final String title;
-  final String text;
+  final String description;
+  final List<String> features;
 
   @override
-  Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 62, color: const Color(0xFF087F67)),
-              const SizedBox(height: 16),
-              Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(text, textAlign: TextAlign.center),
-            ],
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Icon(icon, size: 54, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 14),
+          Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(description, textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          ...features.map((feature) => Card(
+                child: ListTile(leading: const Icon(Icons.check_circle_outline), title: Text(feature)),
+              )),
+          const SizedBox(height: 12),
+          const Text('Bu bölümün gerçek zamanlı işlevleri sunucu ve hesap altyapısı bağlandığında açılacaktır.', textAlign: TextAlign.center),
+        ],
+      );
+}
+
+class SettingsPage extends StatefulWidget {
+  const SettingsPage({super.key, required this.themeMode, required this.onThemeChanged});
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onThemeChanged;
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  bool _messagePreview = true;
+  bool _readReceipts = true;
+  bool _lastSeen = false;
+  bool _biometricLock = false;
+  bool _autoDownloadWifi = true;
+  bool _autoDownloadMobile = false;
+  bool _dataSaver = false;
+  bool _quietHours = false;
+  bool _reduceMotion = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: [
+        Card(
+          child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+            title: const Text('Hesap ve profil', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Profil, telefon, kullanıcı adı ve bağlı cihazlar'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _info('Hesap ve profil', 'Profil düzenleme, telefon doğrulama ve cihaz yönetimi hesap servisiyle etkinleşecek.'),
           ),
         ),
+        const _SettingsHeader('GÖRÜNÜM'),
+        Card(
+          child: Column(children: [
+            ListTile(
+              leading: const Icon(Icons.palette_outlined),
+              title: const Text('Tema'),
+              subtitle: Text(_themeLabel(widget.themeMode)),
+              trailing: DropdownButton<ThemeMode>(
+                value: widget.themeMode,
+                underline: const SizedBox.shrink(),
+                items: const [
+                  DropdownMenuItem(value: ThemeMode.system, child: Text('Sistem')),
+                  DropdownMenuItem(value: ThemeMode.light, child: Text('Açık')),
+                  DropdownMenuItem(value: ThemeMode.dark, child: Text('Koyu')),
+                ],
+                onChanged: (value) { if (value != null) widget.onThemeChanged(value); },
+              ),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.motion_photos_off_outlined),
+              title: const Text('Animasyonları azalt'),
+              value: _reduceMotion,
+              onChanged: (value) => setState(() => _reduceMotion = value),
+            ),
+          ]),
+        ),
+        const _SettingsHeader('GİZLİLİK VE GÜVENLİK'),
+        Card(
+          child: Column(children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.done_all),
+              title: const Text('Okundu bilgisi'),
+              subtitle: const Text('Okundu bilgisini paylaş'),
+              value: _readReceipts,
+              onChanged: (value) => setState(() => _readReceipts = value),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.visibility_outlined),
+              title: const Text('Son görülme ve çevrimiçi'),
+              subtitle: const Text('Son görülme durumunu göster'),
+              value: _lastSeen,
+              onChanged: (value) => setState(() => _lastSeen = value),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.fingerprint),
+              title: const Text('Uygulama kilidi'),
+              subtitle: const Text('Biyometrik kilit (arayüz ayarı)'),
+              value: _biometricLock,
+              onChanged: (value) => setState(() => _biometricLock = value),
+            ),
+            const Divider(height: 1),
+            _settingsTile(Icons.block_outlined, 'Engellenen kişiler', 'Engel listeni yönet', () => _info('Engellenen kişiler', 'Engelleme servisi henüz bağlı değil.')),
+            const Divider(height: 1),
+            _settingsTile(Icons.devices_outlined, 'Bağlı cihazlar', 'Açık oturumları görüntüle', () => _info('Bağlı cihazlar', 'Çoklu cihaz oturum yönetimi sonraki aşamada eklenecek.')),
+            const Divider(height: 1),
+            _settingsTile(Icons.verified_user_outlined, 'Güvenlik merkezi', 'Şifreleme ve güvenlik kontrolleri', () => _info('Güvenlik merkezi', 'Uçtan uca şifreleme entegrasyonu tamamlanmadan sohbetler şifreli olarak tanımlanmayacaktır.')),
+          ]),
+        ),
+        const _SettingsHeader('BİLDİRİMLER'),
+        Card(
+          child: Column(children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.notifications_active_outlined),
+              title: const Text('Mesaj önizlemesi'),
+              subtitle: const Text('Bildirimlerde mesaj içeriğini göster'),
+              value: _messagePreview,
+              onChanged: (value) => setState(() => _messagePreview = value),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.nightlight_outlined),
+              title: const Text('Sessiz saatler'),
+              subtitle: const Text('Zamanlanmış rahatsız etmeyin'),
+              value: _quietHours,
+              onChanged: (value) => setState(() => _quietHours = value),
+            ),
+            const Divider(height: 1),
+            _settingsTile(Icons.notifications_none, 'Sohbet bildirimleri', 'Ses, titreşim ve özel bildirimler', () => _info('Sohbet bildirimleri', 'Kişi ve grup bazlı bildirim kanalları push servisiyle etkinleşecek.')),
+          ]),
+        ),
+        const _SettingsHeader('DEPOLAMA VE VERİ'),
+        Card(
+          child: Column(children: [
+            SwitchListTile(
+              secondary: const Icon(Icons.wifi),
+              title: const Text('Wi-Fi ile otomatik indirme'),
+              value: _autoDownloadWifi,
+              onChanged: (value) => setState(() => _autoDownloadWifi = value),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.network_cell),
+              title: const Text('Mobil veriyle otomatik indirme'),
+              value: _autoDownloadMobile,
+              onChanged: (value) => setState(() => _autoDownloadMobile = value),
+            ),
+            const Divider(height: 1),
+            SwitchListTile(
+              secondary: const Icon(Icons.data_saver_on_outlined),
+              title: const Text('Veri tasarrufu'),
+              subtitle: const Text('Medya kalitesini ve arka plan trafiğini azalt'),
+              value: _dataSaver,
+              onChanged: (value) => setState(() => _dataSaver = value),
+            ),
+            const Divider(height: 1),
+            _settingsTile(Icons.storage_outlined, 'Depolama yönetimi', 'Medya ve önbellek kullanımını incele', () => _info('Depolama yönetimi', 'Sohbet bazlı medya temizliği ve güvenli önbellek yönetimi depolama katmanı eklendiğinde açılacak.')),
+            const Divider(height: 1),
+            _settingsTile(Icons.backup_outlined, 'Şifreli yedekleme', 'Yedek oluşturma ve geri yükleme', () => _info('Şifreli yedekleme', 'Yedekler yalnızca uçtan uca şifreleme ve kurtarma anahtarı tasarımı tamamlandıktan sonra etkinleştirilecek.')),
+          ]),
+        ),
+        const _SettingsHeader('YARDIM VE UYGULAMA'),
+        Card(
+          child: Column(children: [
+            _settingsTile(Icons.help_outline, 'Yardım merkezi', 'Sık sorulan sorular ve destek', () => _info('Yardım merkezi', 'Destek kanalı daha sonra yapılandırılacak.')),
+            const Divider(height: 1),
+            _settingsTile(Icons.system_update_alt, 'Güncellemeler', 'Sürüm bilgisi ve yenilikler', () => _info('HayChat 1.0.0', 'Güncelleme altyapısı: Play In-App Updates veya imza doğrulamalı, kullanıcı onaylı Android yükleyici.')),
+            const Divider(height: 1),
+            _settingsTile(Icons.info_outline, 'HayChat hakkında', 'Sürüm 1.0.0 • Gizlilik odaklı mesajlaşma', () => _info('HayChat', 'HayChat şu anda başlangıç arayüz prototipidir. Gerçek hesap, mesajlaşma ve şifreleme servisleri henüz bağlı değildir.')),
+          ]),
+        ),
+      ],
+    );
+  }
+
+  String _themeLabel(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light: return 'Açık';
+      case ThemeMode.dark: return 'Koyu';
+      case ThemeMode.system: return 'Sistem varsayılanı';
+    }
+  }
+
+  Widget _settingsTile(IconData icon, String title, String subtitle, VoidCallback onTap) => ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      );
+
+  void _info(String title, String text) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kapat'))],
+      ),
+    );
+  }
+}
+
+class _SettingsHeader extends StatelessWidget {
+  const _SettingsHeader(this.label);
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 22, 8, 8),
+        child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
       );
 }
