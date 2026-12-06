@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'features/auth/presentation/login_page.dart';
@@ -66,7 +67,7 @@ class _HayChatAppState extends State<HayChatApp> {
         ),
       ),
       home: _authenticated
-          ? HayChatHome(onThemeChanged: _setTheme, themeMode: _themeMode)
+          ? HayChatHome(onThemeChanged: _setTheme, themeMode: _themeMode, onLogout: () { if (mounted) setState(() => _authenticated = false); })
           : LoginPage(onAuthenticated: () { if (mounted) setState(() => _authenticated = true); }),
     );
   }
@@ -77,10 +78,12 @@ class HayChatHome extends StatefulWidget {
     super.key,
     required this.onThemeChanged,
     required this.themeMode,
+    required this.onLogout,
   });
 
   final ValueChanged<ThemeMode> onThemeChanged;
   final ThemeMode themeMode;
+  final VoidCallback onLogout;
 
   @override
   State<HayChatHome> createState() => _HayChatHomeState();
@@ -146,10 +149,12 @@ class _HayChatHomeState extends State<HayChatHome> {
             onSelected: (value) {
               if (value == 'settings') setState(() => _tab = 3);
               if (value == 'profile') _showInfo('Profil', 'Profil ve hesap yönetimi, hesap servisi bağlandığında etkinleştirilecek.');
+              if (value == 'logout') _logout();
             },
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'profile', child: Text('Profilim')),
               PopupMenuItem(value: 'settings', child: Text('Ayarlar')),
+              PopupMenuItem(value: 'logout', child: Text('Çıkış yap')),
             ],
           ),
         ],
@@ -269,6 +274,13 @@ class _HayChatHomeState extends State<HayChatHome> {
         ),
       ],
     );
+  }
+
+  Future<void> _logout() async {
+    const storage = FlutterSecureStorage();
+    await storage.delete(key: 'access_token');
+    await storage.delete(key: 'refresh_token');
+    widget.onLogout();
   }
 
   void _showNewChatInfo() => _showInfo('Yeni sohbet', 'Kişi arama ve güvenli sohbet başlatma, hesap ve kişi servisi eklendiğinde etkinleştirilecek.');
