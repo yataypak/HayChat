@@ -63,6 +63,8 @@ func (a api) routes() http.Handler {
 	mux.HandleFunc("/v1/auth/login", method(http.MethodPost, a.login))
 	mux.HandleFunc("/v1/auth/refresh", method(http.MethodPost, a.refresh))
 	mux.HandleFunc("/v1/auth/logout", method(http.MethodPost, a.logout))
+	mux.HandleFunc("/v1/devices", method(http.MethodGet, a.requireAuth(a.listDevices)))
+	mux.HandleFunc("/v1/devices/{deviceID}", method(http.MethodDelete, a.requireAuth(a.revokeDevice)))
 	mux.HandleFunc("/v1/auth/phone/request", method(http.MethodPost, a.requestPhoneCode))
 	mux.HandleFunc("/v1/auth/phone/verify", method(http.MethodPost, a.verifyPhoneCode))
 	mux.HandleFunc("/v1/meta", method(http.MethodGet, func(w http.ResponseWriter, _ *http.Request) {
@@ -277,6 +279,34 @@ func (a api) logout(w http.ResponseWriter,r *http.Request) {
 	if err:=a.auth.Logout(r.Context(),req.RefreshToken);err!=nil {
 		log.Printf("session logout failed: %v",err)
 		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"logout_unavailable"});return
+	}
+	writeJSON(w,http.StatusOK,response{OK:true})
+}
+
+
+func (a api) requireAuth(next func(http.ResponseWriter,*http.Request,authservice.Claims)) http.HandlerFunc {
+	return func(w http.ResponseWriter,r *http.Request){
+		if a.auth==nil{writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return}
+		parts:=strings.Fields(r.Header.Get("Authorization"))
+		if len(parts)!=2||!strings.EqualFold(parts[0],"Bearer"){writeJSON(w,http.StatusUnauthorized,response{OK:false,Error:"unauthorized"});return}
+		claims,err:=a.auth.Authenticate(r.Context(),parts[1])
+		if err!=nil{writeJSON(w,http.StatusUnauthorized,response{OK:false,Error:"unauthorized"});return}
+		next(w,r,claims)
+	}
+}
+
+func (a api) listDevices(w http.ResponseWriter,r *http.Request,claims authservice.Claims){
+	devices,err:=a.auth.ListDevices(r.Context(),claims.Subject)
+	if err!=nil{writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"devices_unavailable"});return}
+	w.Header().Set("Content-Type","application/json; charset=utf-8")
+	_ = json.NewEncoder(w).Encode(devices)
+}
+
+func (a api) revokeDevice(w http.ResponseWriter,r *http.Request,claims authservice.Claims){
+	deviceID:=r.PathValue("deviceID")
+	if err:=a.auth.RevokeDevice(r.Context(),claims.Subject,deviceID);err!=nil{
+		if errors.Is(err,authservice.ErrInvalidRequest){writeJSON(w,http.StatusNotFound,response{OK:false,Error:"device_not_found"});return}
+		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"device_revoke_unavailable"});return
 	}
 	writeJSON(w,http.StatusOK,response{OK:true})
 }
