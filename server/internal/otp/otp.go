@@ -6,7 +6,6 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
-	"encoding/binary"
 	"errors"
 	"io"
 	"math/big"
@@ -36,14 +35,11 @@ func Generate() (string, error) {
 }
 
 func formatCode(n int64) string {
-	var b [8]byte
-	binary.BigEndian.PutUint64(b[:], uint64(n))
 	digits := make([]byte, CodeDigits)
 	for i := CodeDigits - 1; i >= 0; i-- {
 		digits[i] = byte('0' + n%10)
 		n /= 10
 	}
-	_ = b // Keep the formatting independent from locale and integer width.
 	return string(digits)
 }
 
