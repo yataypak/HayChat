@@ -22,8 +22,13 @@ class _HayChatAppState extends State<HayChatApp> {
   Future<void> _restoreTheme() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString('themeMode');
-    final mode = ThemeMode.values.where((item) => item.name == saved).firstOrNull;
-    if (mounted && mode != null) setState(() => _themeMode = mode);
+    if (mounted && saved != null) {
+      final mode = ThemeMode.values.firstWhere(
+        (item) => item.name == saved,
+        orElse: () => ThemeMode.system,
+      );
+      setState(() => _themeMode = mode);
+    }
   }
 
   Future<void> _setTheme(ThemeMode mode) async {
