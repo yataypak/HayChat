@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'features/auth/presentation/login_page.dart';
+
 import 'features/chat/data/demo_chat_repository.dart';
 import 'features/chat/presentation/chat_thread_page.dart';
 
@@ -17,6 +19,7 @@ class HayChatApp extends StatefulWidget {
 
 class _HayChatAppState extends State<HayChatApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  bool _authenticated = false;
 
   @override
   void initState() {
@@ -62,7 +65,9 @@ class _HayChatAppState extends State<HayChatApp> {
           brightness: Brightness.dark,
         ),
       ),
-      home: HayChatHome(onThemeChanged: _setTheme, themeMode: _themeMode),
+      home: _authenticated
+          ? HayChatHome(onThemeChanged: _setTheme, themeMode: _themeMode)
+          : LoginPage(onAuthenticated: () { if (mounted) setState(() => _authenticated = true); }),
     );
   }
 }
