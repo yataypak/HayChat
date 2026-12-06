@@ -246,9 +246,11 @@ func (a api) login(w http.ResponseWriter,r *http.Request) {
 	if a.auth==nil { writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return }
 	var req loginRequest
 	if !decodeRequest(w,r,&req){return}
-	session,err:=a.auth.Login(r.Context(),authservice.LoginInput{Phone:req.Phone,Password:req.Password,DeviceName:req.DeviceName,Platform:req.Platform})
+	session,err:=a.auth.Login(r.Context(),authservice.LoginInput{Phone:req.Phone,Password:req.Password,DeviceName:req.DeviceName,Platform:req.Platform}, verification.RemoteIP(r.RemoteAddr))
 	if err!=nil {
 		if errors.Is(err,authservice.ErrInvalidCredentials){writeJSON(w,http.StatusUnauthorized,response{OK:false,Error:"invalid_credentials"});return}
+		if errors.Is(err,authservice.ErrRateLimited){writeJSON(w,http.StatusTooManyRequests,response{OK:false,Error:"rate_limited"});return}
+		if errors.Is(err,authservice.ErrDeviceLimit){writeJSON(w,http.StatusConflict,response{OK:false,Error:"device_limit_reached"});return}
 		log.Printf("account login failed: %v",err)
 		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"login_unavailable"});return
 	}
