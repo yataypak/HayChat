@@ -1,48 +1,43 @@
 # HayChat backend foundation
 
-The Go service and first PostgreSQL schema are committed. The repository CI verifies the Go service and applies the migration to a fresh PostgreSQL 17 instance.
+The Go service now has an optional PostgreSQL connection using a bounded pgx connection pool. When `DATABASE_URL` is configured, startup verifies the database connection and `GET /readyz` performs a bounded live ping. Without a database URL, the API can still serve liveness and metadata, but readiness correctly remains HTTP 503.
 
 ## Implemented
 
 - `GET /healthz`: process liveness.
-- `GET /readyz`: deliberately returns HTTP 503 until the API is connected to persistent storage.
+- `GET /readyz`: live PostgreSQL ping when configured; HTTP 503 when database configuration or connectivity is absent.
 - `GET /v1/meta`: service name and build version.
-- Bounded HTTP timeouts, graceful shutdown, request IDs, JSON errors, and basic response hardening headers.
-- Unit tests for the Go HTTP routes and method handling.
+- PostgreSQL connection pool with bounded size and connection lifetimes.
+- Startup connection validation and graceful pool closure.
+- Bounded HTTP timeouts, graceful HTTP shutdown, request IDs, JSON errors, and basic response hardening headers.
+- Unit tests for HTTP routes, readiness without storage, and missing database configuration.
 - A non-root, multi-stage container build.
 - PostgreSQL schema for accounts, registered devices, conversations, memberships, ciphertext-only message records, per-device durable outbox rows, and hashed refresh sessions.
-- Local PostgreSQL Compose service with loopback-only port binding.
+- Local Compose stack for PostgreSQL and API; both ports are loopback-bound on the host.
 - CI runs Go tests with the race detector, `go vet`, Go build, applies the SQL migration to PostgreSQL 17, and checks critical tables.
 
 ## Run locally
 
-Go service:
-
-```sh
-cd server
-go test -race ./...
-go run .
-```
-
-Database:
-
 ```sh
 cd server
 export HAYCHAT_DB_PASSWORD='replace-with-a-local-development-secret'
-docker compose up -d postgres
+docker compose up --build -d
+docker compose logs -f api
 ```
 
-The PostgreSQL init hook applies numbered `.up.sql` migrations only when the data volume is first created. See [migrations/README.md](../server/migrations/README.md).
+The API is available at `http://127.0.0.1:8080`. Check `/healthz` for process liveness and `/readyz` for database readiness. The PostgreSQL init hook applies numbered `.up.sql` migrations only when the data volume is first created. See [migrations/README.md](../server/migrations/README.md).
+
+For running the Go process directly without Compose, set `DATABASE_URL` to a reachable PostgreSQL database. If it is omitted, the process starts in liveness-only mode and readiness remains unavailable.
 
 ## Not implemented yet
 
-This is not a production messaging backend. The Go API does not yet connect to PostgreSQL. There is no registration/login, token issuance, authenticated WebSocket transport, server-side message delivery, media storage, push notification, or end-to-end encryption. The readiness endpoint stays unavailable so deployment systems cannot mistake this foundation for a fully operational service.
+This is not a production messaging backend. The Go API now connects to PostgreSQL, but it does not yet implement registration/login, token issuance, authenticated WebSocket transport, server-side message submission/delivery, media storage, push notifications, or end-to-end encryption. The current readiness check verifies database connectivity only; it does not verify migration version or application-level schema compatibility.
 
 The SQL schema is a data-model foundation, not proof of E2EE. Message payload columns are named and constrained as ciphertext, but client-side encryption, device key management, protocol integration, and security review still need to be implemented.
 
 ## Next implementation sequence
 
-1. Connect the Go service to PostgreSQL with bounded connection pools, startup configuration validation, and live readiness checks.
+1. Add migration version tracking and a controlled migration runner.
 2. Add registration/login, Argon2id password hashing, one-time verification, refresh-token rotation, device revocation, and rate limits.
 3. Add authenticated WebSocket sessions, durable outbox dispatch, acknowledgements, reconnect cursors, and idempotent message submission.
 4. Add media upload/download with short-lived authorization and push notifications.
