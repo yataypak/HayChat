@@ -11,12 +11,25 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - haychat-postgres-data:/var/lib/postgresql/data
-      - ./migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U haychat -d haychat"]
       interval: 5s
       timeout: 3s
       retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: haychat-migrate
+    restart: "no"
+    entrypoint: ["/haychat-migrate"]
+    environment:
+      DATABASE_URL: "postgres://haychat:${HAYCHAT_DB_PASSWORD:?Set HAYCHAT_DB_PASSWORD in your environment}@postgres:5432/haychat?sslmode=disable"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -29,7 +42,8 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   haychat-postgres-data:
