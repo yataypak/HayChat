@@ -1,7 +1,8 @@
 # PostgreSQL migrations
 
-The numbered SQL files are applied in lexical order by the official PostgreSQL container's
-`/docker-entrypoint-initdb.d` initialization hook when its data directory is empty.
+The numbered `.up.sql` files are applied in lexical order by the official PostgreSQL container's
+`/docker-entrypoint-initdb.d` initialization hook when its data directory is empty. Rollback SQL is kept
+separately under `server/rollback/` so it is never executed during initialization.
 
 ## Local development
 
