@@ -205,6 +205,8 @@ func verificationFromEnvironment(db *pgxpool.Pool) *verification.Service {
 
 type registerRequest struct {
 	Phone string `json:"phone"`
+	Email string `json:"email"`
+	Username string `json:"username"`
 	DisplayName string `json:"display_name"`
 	Password string `json:"password"`
 	VerificationToken string `json:"verification_token"`
@@ -212,6 +214,7 @@ type registerRequest struct {
 	Platform string `json:"platform"`
 }
 type loginRequest struct {
+	Identifier string `json:"identifier"`
 	Phone string `json:"phone"`
 	Password string `json:"password"`
 	DeviceName string `json:"device_name"`
@@ -229,7 +232,7 @@ func (a api) register(w http.ResponseWriter,r *http.Request) {
 	if a.auth==nil { writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return }
 	var req registerRequest
 	if !decodeRequest(w,r,&req){return}
-	session,err:=a.auth.Register(r.Context(),authservice.RegisterInput{Phone:req.Phone,DisplayName:req.DisplayName,Password:req.Password,VerificationToken:req.VerificationToken,DeviceName:req.DeviceName,Platform:req.Platform})
+	session,err:=a.auth.Register(r.Context(),authservice.RegisterInput{Phone:req.Phone,Email:req.Email,Username:req.Username,DisplayName:req.DisplayName,Password:req.Password,VerificationToken:req.VerificationToken,DeviceName:req.DeviceName,Platform:req.Platform})
 	if err!=nil {
 		switch {
 		case errors.Is(err,authservice.ErrInvalidRequest),errors.Is(err,authservice.ErrWeakPassword),errors.Is(err,authservice.ErrInvalidCredentials):
@@ -248,7 +251,7 @@ func (a api) login(w http.ResponseWriter,r *http.Request) {
 	if a.auth==nil { writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return }
 	var req loginRequest
 	if !decodeRequest(w,r,&req){return}
-	session,err:=a.auth.Login(r.Context(),authservice.LoginInput{Phone:req.Phone,Password:req.Password,DeviceName:req.DeviceName,Platform:req.Platform}, verification.RemoteIP(r.RemoteAddr))
+	session,err:=a.auth.Login(r.Context(),authservice.LoginInput{Identifier:req.Identifier,Phone:req.Phone,Password:req.Password,DeviceName:req.DeviceName,Platform:req.Platform}, verification.RemoteIP(r.RemoteAddr))
 	if err!=nil {
 		if errors.Is(err,authservice.ErrInvalidCredentials){writeJSON(w,http.StatusUnauthorized,response{OK:false,Error:"invalid_credentials"});return}
 		if errors.Is(err,authservice.ErrRateLimited){writeJSON(w,http.StatusTooManyRequests,response{OK:false,Error:"rate_limited"});return}
