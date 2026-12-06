@@ -39,6 +39,10 @@ services:
     environment:
       HAYCHAT_ADDR: ":8080"
       DATABASE_URL: "postgres://haychat:${HAYCHAT_DB_PASSWORD:?Set HAYCHAT_DB_PASSWORD in your environment}@postgres:5432/haychat?sslmode=disable"
+      HAYCHAT_OTP_HMAC_SECRET: ${HAYCHAT_OTP_HMAC_SECRET:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
