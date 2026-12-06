@@ -131,6 +131,7 @@ func (s *Service) Login(ctx context.Context,in LoginInput,remoteIP string)(Sessi
 	now:=s.now().UTC(); refreshExpires:=now.Add(30*24*time.Hour)
 	tx,err:=s.db.BeginTx(ctx,pgx.TxOptions{});if err!=nil{return Session{},errors.New("login unavailable")}
 	defer func(){_ = tx.Rollback(context.Background())}()
+	if _,err=tx.Exec(ctx,"SELECT pg_advisory_xact_lock(hashtextextended($1,0))","devices:"+accountID);err!=nil{return Session{},errors.New("login unavailable")}
 	var activeDevices int
 	if err=tx.QueryRow(ctx,"SELECT count(*) FROM devices WHERE account_id=$1 AND revoked_at IS NULL",accountID).Scan(&activeDevices);err!=nil{return Session{},errors.New("login unavailable")}
 	if activeDevices>=10{return Session{},ErrDeviceLimit}
