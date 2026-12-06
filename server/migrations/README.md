@@ -6,6 +6,11 @@ applies all pending migrations in one transaction, and records each version, fil
 checksum in `schema_migrations`. Re-running it is safe: already-applied migrations are skipped,
 and editing an applied migration causes a hard error. Add a new numbered `.up.sql` file instead.
 
+The current schema includes phone-verification challenge storage. It stores a keyed 32-byte digest,
+expiry, consumed state, attempt counter, and an optional hashed request-IP value. It does not send
+SMS messages or prove a number was verified; the delivery provider and verification endpoints are
+separate pending work.
+
 Rollback SQL is kept separately under `server/rollback/`; the runner never executes rollback files.
 Schema changes should be forward-only and reviewed before deployment.
 
@@ -30,8 +35,9 @@ Do not delete a production volume to apply schema changes.
 
 - `messages.ciphertext` and `messages.encrypted_header` are encrypted client payloads.
 - Never persist plaintext message content, plaintext attachment metadata, private identity keys,
-  session secrets, or raw refresh tokens.
-- Store only a SHA-256 hash of refresh tokens and push tokens where applicable.
+  session secrets, raw refresh tokens, or plaintext verification codes.
+- Store only a SHA-256 hash of refresh tokens and push tokens where applicable. Verification-code
+  digests must be keyed (HMAC) with a server secret; a plain hash of a short numeric code is unsafe.
 - Password hashes must be produced by a modern password-hashing function such as Argon2id
   with per-password salt and tuned parameters. Do not use plain SHA-256 for passwords.
 - Application authorization must verify active conversation membership before reading,
