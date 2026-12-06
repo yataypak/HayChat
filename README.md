@@ -6,8 +6,10 @@ HayChat is an Android-first Flutter messaging application prototype with a Turki
 
 - Responsive Flutter navigation for Chats, Communities, Discover and Settings.
 - Interactive local settings foundation: theme mode, privacy preferences, notifications, data usage and accessibility.
-- Sample conversations are local demonstration data only.
-- Real authentication, message delivery, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
+- Sample conversations now open an interactive local preview thread; messages remain in memory for the current app session and are not delivered to another device.
+- Chat domain models, serialization, repository contract and a preview repository are implemented under `lib/features/chat/`.
+- A draft WebSocket/API contract is documented in [docs/REALTIME_API.md](docs/REALTIME_API.md).
+- Real authentication, server-side message delivery, encrypted persistent storage, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
 
 ## Open-source license
 
