@@ -19,6 +19,20 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: haychat_test
+          POSTGRES_USER: haychat
+          POSTGRES_PASSWORD: haychat_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U haychat -d haychat_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
     defaults:
       run:
         working-directory: server
@@ -34,3 +48,17 @@ jobs:
         run: go vet ./...
       - name: Build API
         run: go build -trimpath ./...
+      - name: Apply PostgreSQL migrations
+        env:
+          PGPASSWORD: haychat_ci_password
+        run: |
+          for migration in migrations/*.up.sql; do
+            echo "Applying $migration"
+            psql --host=127.0.0.1 --username=haychat --dbname=haychat_test --set=ON_ERROR_STOP=1 --file="$migration"
+          done
+      - name: Verify critical tables
+        env:
+          PGPASSWORD: haychat_ci_password
+        run: |
+          psql --host=127.0.0.1 --username=haychat --dbname=haychat_test --set=ON_ERROR_STOP=1 \
+            --command="SELECT 'accounts'::regclass, 'devices'::regclass, 'messages'::regclass, 'message_outbox'::regclass, 'refresh_sessions'::regclass;"
