@@ -7,4 +7,4 @@ import "embed"
 //go:embed *.up.sql
 var Files embed.FS
 
-const LatestVersion int64 = 5
+const LatestVersion int64 = 6
