@@ -21,4 +21,4 @@ Set `HAYCHAT_OTP_HMAC_SECRET` to base64-encoded output of a cryptographically ra
 
 ## Important limitation
 
-Registration now consumes the one-time grant in the same PostgreSQL transaction as account, device, and refresh-session creation. Access/refresh token handling is available, but authentication middleware, login rate limits, device revocation APIs, trusted-proxy IP handling, provider account controls, operational monitoring, and production security review remain necessary. Configure `HAYCHAT_ACCESS_TOKEN_SECRET` as a separate base64-encoded 32+ byte random secret; never reuse the OTP HMAC secret.
+Registration now consumes the one-time grant in the same PostgreSQL transaction as account, device, and refresh-session creation. Access/refresh token handling is available, but trusted-proxy IP handling, provider account controls, operational monitoring, and production security review remain necessary. Login throttling and device revocation endpoints are implemented in the auth foundation. Configure `HAYCHAT_ACCESS_TOKEN_SECRET` as a separate base64-encoded 32+ byte random secret; never reuse the OTP HMAC secret.
