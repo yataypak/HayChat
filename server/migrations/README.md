@@ -1,23 +1,29 @@
 # PostgreSQL migrations
 
-The numbered `.up.sql` files are applied in lexical order by the official PostgreSQL container's
-`/docker-entrypoint-initdb.d` initialization hook when its data directory is empty. Rollback SQL is kept
-separately under `server/rollback/` so it is never executed during initialization.
+HayChat migrations are embedded in the Go binary and applied by the explicit `go run ./cmd/migrate`
+command (or the `haychat-migrate` container). The runner takes a PostgreSQL advisory lock,
+applies all pending migrations in one transaction, and records each version, filename, and SHA-256
+checksum in `schema_migrations`. Re-running it is safe: already-applied migrations are skipped,
+and editing an applied migration causes a hard error. Add a new numbered `.up.sql` file instead.
+
+Rollback SQL is kept separately under `server/rollback/`; the runner never executes rollback files.
+Schema changes should be forward-only and reviewed before deployment.
 
 ## Local development
 
-From this directory:
+From the `server` directory:
 
 ```sh
 export HAYCHAT_DB_PASSWORD='replace-with-a-local-development-secret'
-docker compose up -d postgres
-docker compose logs postgres
+docker compose up --build -d
+docker compose logs -f api
 ```
 
-The database port is bound to loopback only. Do not expose this development database to the public internet.
+Compose starts PostgreSQL, runs the one-shot migration container, and starts the API only after
+migrations succeed. The API is available at `http://127.0.0.1:8080`; PostgreSQL and API host ports
+are bound to loopback. Do not expose this development database to the public internet.
 
-The init hook runs only for a fresh data volume. If you change migrations after the volume has
-already been initialized, use a proper migration runner or recreate the disposable local volume.
+For an existing database, run `DATABASE_URL='postgres://…' go run ./cmd/migrate` from `server/`.
 Do not delete a production volume to apply schema changes.
 
 ## Data protection rules
