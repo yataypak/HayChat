@@ -42,3 +42,21 @@ func TestPhoneVerificationMethodMustBePost(t *testing.T) {
 	if rec.Code != http.StatusMethodNotAllowed { t.Fatalf("status=%d", rec.Code) }
 	if rec.Header().Get("Allow") != http.MethodPost { t.Fatalf("Allow=%q", rec.Header().Get("Allow")) }
 }
+
+func TestAuthenticationAndDeviceEndpointsRequireConfiguration(t *testing.T) {
+	h := (api{version:"test"}).routes()
+	requests := []struct{method,path,body string}{
+		{http.MethodPost,"/v1/auth/register",`{}`},
+		{http.MethodPost,"/v1/auth/login",`{}`},
+		{http.MethodPost,"/v1/auth/refresh",`{}`},
+		{http.MethodPost,"/v1/auth/logout",`{}`},
+		{http.MethodGet,"/v1/devices",""},
+		{http.MethodDelete,"/v1/devices/00000000-0000-4000-8000-000000000001",""},
+	}
+	for _,tc:=range requests{
+		rec:=httptest.NewRecorder()
+		req:=httptest.NewRequest(tc.method,tc.path,strings.NewReader(tc.body))
+		h.ServeHTTP(rec,req)
+		if rec.Code!=http.StatusServiceUnavailable{t.Fatalf("%s %s status=%d",tc.method,tc.path,rec.Code)}
+	}
+}
