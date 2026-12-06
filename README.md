@@ -9,6 +9,10 @@ HayChat is an Android-first Flutter messaging application prototype with a Turki
 - Sample conversations are local demonstration data only.
 - Real authentication, message delivery, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
 
+## Product model and licensing
+
+HayChat is intended to be a **proprietary, closed-source commercial product**. Third-party dependencies must pass a license review before adoption. AGPL/GPL dependencies are not accepted by default; Apache-2.0/MIT/BSD components may be used subject to their notices and other terms. See the licensing policy in [docs/PRODUCT_ROADMAP.md](docs/PRODUCT_ROADMAP.md). The repository is currently public; this product decision does not automatically change GitHub repository visibility. Repository visibility must be changed to Private in GitHub settings before treating source access as restricted.
+
 ## Product and engineering roadmap
 
 See [docs/PRODUCT_ROADMAP.md](docs/PRODUCT_ROADMAP.md) for the planned full feature set, security principles, architecture and release milestones.
