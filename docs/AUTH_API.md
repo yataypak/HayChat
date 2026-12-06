@@ -43,6 +43,8 @@ Content-Type: application/json
 
 {
   "phone":"+905551112233",
+  "email":"user@example.com",
+  "username":"haychat_user",
   "display_name":"Example User",
   "password":"use-a-long-unique-password",
   "verification_token":"<one-time-token>",
@@ -55,14 +57,14 @@ Registration consumes the grant in the same transaction as account, device, and 
 
 ## Login and session lifecycle
 
-- `POST /v1/auth/login`: `phone`, `password`, `device_name`, and `platform`.
+- `POST /v1/auth/login`: `identifier`, `password`, `device_name`, and `platform`. The identifier may be an E.164 phone number, an email address, or a username. For backwards compatibility, `phone` is accepted when `identifier` is omitted. Email and username are normalized to lowercase.
 - `POST /v1/auth/refresh`: `refresh_token`. The refresh token rotates on success; discard the old token immediately.
 - `POST /v1/auth/logout`: `refresh_token`. Revokes the associated session.
 - `GET /v1/devices`: requires `Authorization: Bearer <access_token>`.
 - `DELETE /v1/devices/{deviceID}`: requires the same bearer access token and revokes that device and all its refresh sessions.
 
-Access tokens are HS256 JWTs valid for 15 minutes and are bound to a database session. Every authenticated device request checks that the account, device, and session remain active. Refresh tokens are random opaque values valid for 30 days, stored only as SHA-256 hashes, and rotated transactionally. Login is limited to five failed attempts per keyed phone hash and 30 per keyed peer-IP hash per 15 minutes. A maximum of ten active devices is allowed per account.
+Access tokens are HS256 JWTs valid for 15 minutes and are bound to a database session. Every authenticated device request checks that the account, device, and session remain active. Refresh tokens are random opaque values valid for 30 days, stored only as SHA-256 hashes, and rotated transactionally. Login is limited to five attempts per keyed identifier hash and 30 per keyed peer-IP hash per 15 minutes. A maximum of ten active devices is allowed per account.
 
-## Current boundaries
+Email and username are optional aliases attached to the same phone-verified account. The current signup flow still requires a verified phone number; email-based signup, email ownership verification, password reset, and account recovery are not yet implemented. Do not mark an email address as verified based solely on registration input.\n\n## Current boundaries
 
 This API foundation does not yet implement WebSocket authentication/message delivery, end-to-end encryption, push notifications, account recovery, or trusted-proxy IP parsing. Use a trusted TLS reverse proxy, configure provider-level SMS protections, and complete a security review before production use.
