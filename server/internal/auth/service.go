@@ -3,7 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"net/mail"
 	"regexp"
 	"strings"
 	"time"
@@ -143,6 +142,3 @@ func validDevice(name,platform string)bool{
 	return false
 }
 
-// ValidateEmail is intentionally not used for account identity; HayChat
-// accounts are phone-number based. Keep this helper out of request flows.
-var _ = mail.ParseAddress
