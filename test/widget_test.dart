@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haychat/main.dart';
 
@@ -17,10 +18,10 @@ void main() {
   testWidgets('chat search filters the sample conversation list', (tester) async {
     await tester.pumpWidget(const HayChatApp());
 
-    await tester.enterText(find.byType(EditableText).first, 'Ayşe');
+    await tester.enterText(find.byType(TextField).first, 'Ayşe');
     await tester.pumpAndSettle();
 
-    expect(find.text('Ayşe'), findsOneWidget);
-    expect(find.text('Mehmet'), findsNothing);
+    expect(find.text('Fotoğrafları gönderdim 🙂'), findsOneWidget);
+    expect(find.text('Tamamdır, görüşürüz.'), findsNothing);
   });
 }
