@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: haychat-android-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -31,6 +35,8 @@ jobs:
           fi
       - name: Install Flutter dependencies
         run: flutter pub get
+      - name: Run Flutter tests
+        run: flutter test
       - name: Analyze Flutter code
         run: flutter analyze --no-fatal-infos
       - name: Build release APK
