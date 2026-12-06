@@ -55,7 +55,7 @@ void main() {
   testWidgets('opens a preview thread and adds a local message', (tester) async {
     await tester.pumpWidget(const HayChatApp());
 
-    await tester.tap(find.text('Ayşe'));
+    await tester.tap(find.widgetWithText(ListTile, 'Ayşe'));
     await tester.pumpAndSettle();
 
     expect(find.text('Önizleme sohbeti'), findsOneWidget);
