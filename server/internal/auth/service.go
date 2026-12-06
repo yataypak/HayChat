@@ -164,18 +164,18 @@ func (s *Service) loginRateHashes(identifier,ip string)([]byte,[]byte){
 	return identifierMAC.Sum(nil),ipMAC.Sum(nil)
 }
 
-func (s *Service) recordLoginAttempt(ctx context.Context,phoneHash,ipHash []byte)error{
+func (s *Service) recordLoginAttempt(ctx context.Context,identifierHash,ipHash []byte)error{
 	tx,err:=s.db.BeginTx(ctx,pgx.TxOptions{});if err!=nil{return errors.New("login unavailable")}
 	defer func(){_=tx.Rollback(context.Background())}()
-	if _,err=tx.Exec(ctx,"SELECT pg_advisory_xact_lock(hashtextextended($1,0))","login-phone:"+hex.EncodeToString(phoneHash));err!=nil{return errors.New("login unavailable")}
+	if _,err=tx.Exec(ctx,"SELECT pg_advisory_xact_lock(hashtextextended($1,0))","login-identifier:"+hex.EncodeToString(identifierHash));err!=nil{return errors.New("login unavailable")}
 	if _,err=tx.Exec(ctx,"SELECT pg_advisory_xact_lock(hashtextextended($1,0))","login-ip:"+hex.EncodeToString(ipHash));err!=nil{return errors.New("login unavailable")}
 	now:=s.now().UTC()
 	if _,err=tx.Exec(ctx,"DELETE FROM auth_login_attempts WHERE created_at < $1",now.Add(-24*time.Hour));err!=nil{return errors.New("login unavailable")}
 	var phoneCount,ipCount int
-	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE identifier_hash=$1 AND created_at>$2",phoneHash,now.Add(-15*time.Minute)).Scan(&phoneCount);err!=nil{return errors.New("login unavailable")}
+	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE identifier_hash=$1 AND created_at>$2",identifierHash,now.Add(-15*time.Minute)).Scan(&phoneCount);err!=nil{return errors.New("login unavailable")}
 	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE ip_hash=$1 AND created_at>$2",ipHash,now.Add(-15*time.Minute)).Scan(&ipCount);err!=nil{return errors.New("login unavailable")}
 	if phoneCount>=5||ipCount>=30{return ErrRateLimited}
-	if _,err=tx.Exec(ctx,"INSERT INTO auth_login_attempts(phone_hash,ip_hash,created_at) VALUES($1,$2,$3)",phoneHash,ipHash,now);err!=nil{return errors.New("login unavailable")}
+	if _,err=tx.Exec(ctx,"INSERT INTO auth_login_attempts(identifier_hash,ip_hash,created_at) VALUES($1,$2,$3)",identifierHash,ipHash,now);err!=nil{return errors.New("login unavailable")}
 	if err=tx.Commit(ctx);err!=nil{return errors.New("login unavailable")}
 	return nil
 }
