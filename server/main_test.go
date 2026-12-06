@@ -1,5 +1,5 @@
 package main
-import("context";"encoding/json";"net/http";"net/http/httptest";"testing";"time")
+import("context";"encoding/json";"net/http";"net/http/httptest";"strings";"testing";"time")
 func TestHealthEndpoint(t *testing.T){
  h:=(api{version:"test"}).routes(); rec:=httptest.NewRecorder(); h.ServeHTTP(rec,httptest.NewRequest(http.MethodGet,"/healthz",nil))
  if rec.Code!=http.StatusOK { t.Fatalf("status=%d",rec.Code) }; if rec.Header().Get("X-Content-Type-Options")!="nosniff" { t.Fatal("missing security header") }
@@ -20,4 +20,25 @@ func TestMethodNotAllowed(t *testing.T){
 func TestUnknownRoute(t *testing.T){
  h:=(api{version:"test"}).routes(); rec:=httptest.NewRecorder(); h.ServeHTTP(rec,httptest.NewRequest(http.MethodGet,"/v1/unknown",nil))
  if rec.Code!=http.StatusNotFound { t.Fatalf("status=%d",rec.Code) }
+}
+
+func TestPhoneVerificationEndpointsRequireConfiguration(t *testing.T) {
+	h := (api{version:"test"}).routes()
+	for _, path := range []string{"/v1/auth/phone/request", "/v1/auth/phone/verify"} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"phone":"+905551112233","purpose":"signup","code":"123456"}`))
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusServiceUnavailable { t.Fatalf("%s status=%d", path, rec.Code) }
+		var body response
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil { t.Fatal(err) }
+		if body.Error != "verification_unavailable" { t.Fatalf("%s error=%q", path, body.Error) }
+	}
+}
+
+func TestPhoneVerificationMethodMustBePost(t *testing.T) {
+	h := (api{version:"test"}).routes()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/auth/phone/request", nil))
+	if rec.Code != http.StatusMethodNotAllowed { t.Fatalf("status=%d", rec.Code) }
+	if rec.Header().Get("Allow") != http.MethodPost { t.Fatalf("Allow=%q", rec.Header().Get("Allow")) }
 }
