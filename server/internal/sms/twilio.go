@@ -2,7 +2,6 @@ package sms
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -64,6 +63,3 @@ func validE164(phone string) bool {
 	return true
 }
 
-// Keep a compile-time reference to the API response shape in case the adapter
-// later adds provider message-ID telemetry without retaining response bodies.
-var _ = json.Valid
