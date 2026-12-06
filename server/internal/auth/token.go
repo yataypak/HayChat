@@ -16,14 +16,15 @@ const accessLifetime = 15 * time.Minute
 type Claims struct {
 	Subject string `json:"sub"`
 	DeviceID string `json:"did"`
+	SessionID string `json:"sid"`
 	Issuer string `json:"iss"`
 	IssuedAt int64 `json:"iat"`
 	ExpiresAt int64 `json:"exp"`
 }
 
-func signAccess(secret []byte, accountID, deviceID string, now time.Time) (string, time.Time, error) {
+func signAccess(secret []byte, accountID, deviceID, sessionID string, now time.Time) (string, time.Time, error) {
 	expires := now.Add(accessLifetime)
-	claims := Claims{Subject:accountID, DeviceID:deviceID, Issuer:"haychat", IssuedAt:now.Unix(), ExpiresAt:expires.Unix()}
+	claims := Claims{Subject:accountID, DeviceID:deviceID, SessionID:sessionID, Issuer:"haychat", IssuedAt:now.Unix(), ExpiresAt:expires.Unix()}
 	payload, err := json.Marshal(claims)
 	if err != nil { return "", time.Time{}, errors.New("could not create access token") }
 	header := base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`))
@@ -48,7 +49,7 @@ func parseAccess(secret []byte, token string, now time.Time) (Claims, error) {
 	if !hmac.Equal(signature, mac.Sum(nil)) { return claims, errors.New("invalid access token") }
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil || json.Unmarshal(payload, &claims) != nil { return claims, errors.New("invalid access token") }
-	if claims.Issuer != "haychat" || claims.Subject == "" || claims.DeviceID == "" ||
+	if claims.Issuer != "haychat" || claims.Subject == "" || claims.DeviceID == "" || claims.SessionID == "" ||
 		claims.IssuedAt > now.Add(time.Minute).Unix() || claims.ExpiresAt <= now.Unix() ||
 		claims.ExpiresAt-claims.IssuedAt > int64(accessLifetime.Seconds()) {
 		return Claims{}, errors.New("expired or invalid access token")
