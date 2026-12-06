@@ -17,6 +17,19 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: haychat-api
+    restart: unless-stopped
+    environment:
+      HAYCHAT_ADDR: ":8080"
+      DATABASE_URL: "postgres://haychat:${HAYCHAT_DB_PASSWORD:?Set HAYCHAT_DB_PASSWORD in your environment}@postgres:5432/haychat?sslmode=disable"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
 volumes:
   haychat-postgres-data:
