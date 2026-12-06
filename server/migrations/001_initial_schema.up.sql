@@ -90,12 +90,14 @@ CREATE TABLE IF NOT EXISTS message_outbox (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     message_id UUID NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
     recipient_account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-    recipient_device_id UUID REFERENCES devices(id) ON DELETE CASCADE,
+    recipient_device_id UUID NOT NULL,
     event_ciphertext BYTEA NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     delivered_at TIMESTAMPTZ,
     attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
     UNIQUE (message_id, recipient_device_id),
+    FOREIGN KEY (recipient_account_id, recipient_device_id)
+        REFERENCES devices(account_id, id) ON DELETE CASCADE,
     CHECK (octet_length(event_ciphertext) BETWEEN 1 AND 1048576)
 );
 
