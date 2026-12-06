@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const HayChatApp());
 
@@ -12,7 +13,24 @@ class HayChatApp extends StatefulWidget {
 class _HayChatAppState extends State<HayChatApp> {
   ThemeMode _themeMode = ThemeMode.system;
 
-  void _setTheme(ThemeMode mode) => setState(() => _themeMode = mode);
+  @override
+  void initState() {
+    super.initState();
+    _restoreTheme();
+  }
+
+  Future<void> _restoreTheme() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString('themeMode');
+    final mode = ThemeMode.values.where((item) => item.name == saved).firstOrNull;
+    if (mounted && mode != null) setState(() => _themeMode = mode);
+  }
+
+  Future<void> _setTheme(ThemeMode mode) async {
+    setState(() => _themeMode = mode);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('themeMode', mode.name);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -322,6 +340,34 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _reduceMotion = false;
 
   @override
+  void initState() {
+    super.initState();
+    _restoreSettings();
+  }
+
+  Future<void> _restoreSettings() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _messagePreview = prefs.getBool('messagePreview') ?? true;
+      _readReceipts = prefs.getBool('readReceipts') ?? true;
+      _lastSeen = prefs.getBool('lastSeen') ?? false;
+      _biometricLock = prefs.getBool('biometricLock') ?? false;
+      _autoDownloadWifi = prefs.getBool('autoDownloadWifi') ?? true;
+      _autoDownloadMobile = prefs.getBool('autoDownloadMobile') ?? false;
+      _dataSaver = prefs.getBool('dataSaver') ?? false;
+      _quietHours = prefs.getBool('quietHours') ?? false;
+      _reduceMotion = prefs.getBool('reduceMotion') ?? false;
+    });
+  }
+
+  Future<void> _saveBool(String key, bool value, ValueChanged<bool> update) async {
+    setState(() => update(value));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(key, value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -358,7 +404,7 @@ class _SettingsPageState extends State<SettingsPage> {
               secondary: const Icon(Icons.motion_photos_off_outlined),
               title: const Text('Animasyonları azalt'),
               value: _reduceMotion,
-              onChanged: (value) => setState(() => _reduceMotion = value),
+              onChanged: (value) => _saveBool('reduceMotion', value, (v) => _reduceMotion = v),
             ),
           ]),
         ),
@@ -370,7 +416,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Okundu bilgisi'),
               subtitle: const Text('Okundu bilgisini paylaş'),
               value: _readReceipts,
-              onChanged: (value) => setState(() => _readReceipts = value),
+              onChanged: (value) => _saveBool('readReceipts', value, (v) => _readReceipts = v),
             ),
             const Divider(height: 1),
             SwitchListTile(
@@ -378,7 +424,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Son görülme ve çevrimiçi'),
               subtitle: const Text('Son görülme durumunu göster'),
               value: _lastSeen,
-              onChanged: (value) => setState(() => _lastSeen = value),
+              onChanged: (value) => _saveBool('lastSeen', value, (v) => _lastSeen = v),
             ),
             const Divider(height: 1),
             SwitchListTile(
@@ -386,7 +432,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Uygulama kilidi'),
               subtitle: const Text('Biyometrik kilit (arayüz ayarı)'),
               value: _biometricLock,
-              onChanged: (value) => setState(() => _biometricLock = value),
+              onChanged: (value) => _saveBool('biometricLock', value, (v) => _biometricLock = v),
             ),
             const Divider(height: 1),
             _settingsTile(Icons.block_outlined, 'Engellenen kişiler', 'Engel listeni yönet', () => _info('Engellenen kişiler', 'Engelleme servisi henüz bağlı değil.')),
@@ -404,7 +450,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Mesaj önizlemesi'),
               subtitle: const Text('Bildirimlerde mesaj içeriğini göster'),
               value: _messagePreview,
-              onChanged: (value) => setState(() => _messagePreview = value),
+              onChanged: (value) => _saveBool('messagePreview', value, (v) => _messagePreview = v),
             ),
             const Divider(height: 1),
             SwitchListTile(
@@ -412,7 +458,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Sessiz saatler'),
               subtitle: const Text('Zamanlanmış rahatsız etmeyin'),
               value: _quietHours,
-              onChanged: (value) => setState(() => _quietHours = value),
+              onChanged: (value) => _saveBool('quietHours', value, (v) => _quietHours = v),
             ),
             const Divider(height: 1),
             _settingsTile(Icons.notifications_none, 'Sohbet bildirimleri', 'Ses, titreşim ve özel bildirimler', () => _info('Sohbet bildirimleri', 'Kişi ve grup bazlı bildirim kanalları push servisiyle etkinleşecek.')),
@@ -425,14 +471,14 @@ class _SettingsPageState extends State<SettingsPage> {
               secondary: const Icon(Icons.wifi),
               title: const Text('Wi-Fi ile otomatik indirme'),
               value: _autoDownloadWifi,
-              onChanged: (value) => setState(() => _autoDownloadWifi = value),
+              onChanged: (value) => _saveBool('autoDownloadWifi', value, (v) => _autoDownloadWifi = v),
             ),
             const Divider(height: 1),
             SwitchListTile(
               secondary: const Icon(Icons.network_cell),
               title: const Text('Mobil veriyle otomatik indirme'),
               value: _autoDownloadMobile,
-              onChanged: (value) => setState(() => _autoDownloadMobile = value),
+              onChanged: (value) => _saveBool('autoDownloadMobile', value, (v) => _autoDownloadMobile = v),
             ),
             const Divider(height: 1),
             SwitchListTile(
@@ -440,7 +486,7 @@ class _SettingsPageState extends State<SettingsPage> {
               title: const Text('Veri tasarrufu'),
               subtitle: const Text('Medya kalitesini ve arka plan trafiğini azalt'),
               value: _dataSaver,
-              onChanged: (value) => setState(() => _dataSaver = value),
+              onChanged: (value) => _saveBool('dataSaver', value, (v) => _dataSaver = v),
             ),
             const Divider(height: 1),
             _settingsTile(Icons.storage_outlined, 'Depolama yönetimi', 'Medya ve önbellek kullanımını incele', () => _info('Depolama yönetimi', 'Sohbet bazlı medya temizliği ve güvenli önbellek yönetimi depolama katmanı eklendiğinde açılacak.')),
