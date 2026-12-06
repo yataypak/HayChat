@@ -56,8 +56,8 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<Map<String, dynamic>> _request(String base, String path, Map<String, dynamic> body) async {
     final uri = Uri.tryParse(base.trim());
-    if (uri == null || !uri.hasAuthority || (uri.scheme != 'https' && !(uri.scheme == 'http' && (uri.host == 'localhost' || uri.host == '10.0.2.2')))) {
-      throw const HttpException('Sunucu adresi HTTPS olmalı. Yerel geliştirmede localhost kullanılabilir.');
+    if (uri == null || !uri.hasAuthority || uri.scheme != 'https') {
+      throw const HttpException('Sunucu adresi HTTPS olmalıdır.');
     }
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
     try {
