@@ -24,7 +24,87 @@ var (
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$`)
-var e164Pattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
+var e164Pattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}package auth
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yataypak/HayChat/server/internal/verification"
+)
+
+var (
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrAccountExists = errors.New("account already exists")
+	ErrRateLimited = errors.New("login rate limited")
+	ErrDeviceLimit = errors.New("active device limit reached")
+	ErrInvalidRequest = errors.New("invalid authentication request")
+)
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$`)
+)
+var emailPattern = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+package auth
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yataypak/HayChat/server/internal/verification"
+)
+
+var (
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrAccountExists = errors.New("account already exists")
+	ErrRateLimited = errors.New("login rate limited")
+	ErrDeviceLimit = errors.New("active device limit reached")
+	ErrInvalidRequest = errors.New("invalid authentication request")
+)
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$`)
+)
+var usernamePattern = regexp.MustCompile(`^[a-z0-9_]{3,32}package auth
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yataypak/HayChat/server/internal/verification"
+)
+
+var (
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrAccountExists = errors.New("account already exists")
+	ErrRateLimited = errors.New("login rate limited")
+	ErrDeviceLimit = errors.New("active device limit reached")
+	ErrInvalidRequest = errors.New("invalid authentication request")
+)
+
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$`)
+)
 
 type Service struct {
 	db *pgxpool.Pool
@@ -44,6 +124,8 @@ type Session struct {
 
 type RegisterInput struct {
 	Phone string
+	Email string
+	Username string
 	DisplayName string
 	Password string
 	VerificationToken string
@@ -52,6 +134,7 @@ type RegisterInput struct {
 }
 
 type LoginInput struct {
+	Identifier string
 	Phone string
 	Password string
 	DeviceName string
@@ -65,8 +148,10 @@ func New(db *pgxpool.Pool, accessSecret []byte) (*Service, error) {
 
 func (s *Service) Register(ctx context.Context, in RegisterInput) (Session,error) {
 	in.Phone = strings.TrimSpace(in.Phone)
+	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
+	in.Username = strings.ToLower(strings.TrimSpace(in.Username))
 	in.DisplayName = strings.TrimSpace(in.DisplayName)
-	if !e164Pattern.MatchString(in.Phone) || len(in.DisplayName)<1 || len(in.DisplayName)>80 || !validDevice(in.DeviceName,in.Platform) { return Session{},ErrInvalidRequest }
+	if !e164Pattern.MatchString(in.Phone) || (in.Email!="" && (len(in.Email)>254 || !emailPattern.MatchString(in.Email))) || (in.Username!="" && !usernamePattern.MatchString(in.Username)) || len(in.DisplayName)<1 || len(in.DisplayName)>80 || !validDevice(in.DeviceName,in.Platform) { return Session{},ErrInvalidRequest }
 	passwordHash,err:=hashPassword(in.Password); if err!=nil { return Session{},err }
 	accountID,err:=newUUID(); if err!=nil{return Session{},err}
 	deviceID,err:=newUUID(); if err!=nil{return Session{},err}
@@ -79,7 +164,7 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Session,error
 		if errors.Is(err,verification.ErrInvalidCode){return Session{},ErrInvalidCredentials}
 		return Session{},errors.New("registration unavailable")
 	}
-	_,err=tx.Exec(ctx,`INSERT INTO accounts(id,phone_e164,display_name,password_hash) VALUES($1,$2,$3,$4)`,accountID,in.Phone,in.DisplayName,passwordHash)
+	_,err=tx.Exec(ctx,`INSERT INTO accounts(id,phone_e164,email,username,display_name,password_hash) VALUES($1,$2,NULLIF($3,''),NULLIF($4,''),$5,$6)`,accountID,in.Phone,in.Email,in.Username,in.DisplayName,passwordHash)
 	if err!=nil {
 		if strings.Contains(strings.ToLower(err.Error()),"unique"){return Session{},ErrAccountExists}
 		return Session{},errors.New("registration unavailable")
@@ -94,12 +179,13 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Session,error
 }
 
 func (s *Service) Login(ctx context.Context,in LoginInput,remoteIP string)(Session,error){
-	in.Phone=strings.TrimSpace(in.Phone)
-	if !e164Pattern.MatchString(in.Phone)||len(in.Password)==0||len(in.Password)>128||!validDevice(in.DeviceName,in.Platform)||strings.TrimSpace(remoteIP)==""{return Session{},ErrInvalidCredentials}
-	phoneHash,ipHash:=s.loginRateHashes(in.Phone,remoteIP)
-	if err:=s.recordLoginAttempt(ctx,phoneHash,ipHash);err!=nil{return Session{},err}
+	identifier,ok:=normalizeLoginIdentifier(in.Identifier)
+	if in.Identifier=="" { identifier,ok=normalizeLoginIdentifier(in.Phone) }
+	if !ok||len(in.Password)==0||len(in.Password)>128||!validDevice(in.DeviceName,in.Platform)||strings.TrimSpace(remoteIP)==""{return Session{},ErrInvalidCredentials}
+	identifierHash,ipHash:=s.loginRateHashes(identifier,remoteIP)
+	if err:=s.recordLoginAttempt(ctx,identifierHash,ipHash);err!=nil{return Session{},err}
 	var accountID,passwordHash,status string
-	err:=s.db.QueryRow(ctx,`SELECT id::text,password_hash,status FROM accounts WHERE phone_e164=$1`,in.Phone).Scan(&accountID,&passwordHash,&status)
+	err:=s.db.QueryRow(ctx,`SELECT id::text,password_hash,status FROM accounts WHERE phone_e164=$1 OR lower(email)=$1 OR lower(username)=$1`,identifier).Scan(&accountID,&passwordHash,&status)
 	if err!=nil||status!="active"||!verifyPassword(passwordHash,in.Password){return Session{},ErrInvalidCredentials}
 	deviceID,err:=newUUID();if err!=nil{return Session{},err}
 	sessionID,err:=newUUID();if err!=nil{return Session{},err}
@@ -117,7 +203,7 @@ func (s *Service) Login(ctx context.Context,in LoginInput,remoteIP string)(Sessi
 	if err!=nil{return Session{},errors.New("login unavailable")}
 	access,accessExpires,err:=signAccess(s.accessSecret,accountID,deviceID,sessionID,now);if err!=nil{return Session{},err}
 	if err=tx.Commit(ctx);err!=nil{return Session{},errors.New("login unavailable")}
-	_,_ = s.db.Exec(ctx,"DELETE FROM auth_login_attempts WHERE phone_hash=$1",phoneHash)
+	_,_ = s.db.Exec(ctx,"DELETE FROM auth_login_attempts WHERE identifier_hash=$1",identifierHash)
 	return Session{AccountID:accountID,DeviceID:deviceID,AccessToken:access,RefreshToken:refresh,TokenType:"Bearer",AccessExpiresAt:accessExpires,RefreshExpiresAt:refreshExpires},nil
 }
 
@@ -150,10 +236,10 @@ func (s *Service) Logout(ctx context.Context,token string)error{
 }
 
 
-func (s *Service) loginRateHashes(phone,ip string)([]byte,[]byte){
-	phoneMAC:=hmac.New(sha256.New,s.accessSecret);_,_=phoneMAC.Write([]byte("haychat:login-phone:v1\\x00"+phone))
+func (s *Service) loginRateHashes(identifier,ip string)([]byte,[]byte){
+	identifierMAC:=hmac.New(sha256.New,s.accessSecret);_,_=identifierMAC.Write([]byte("haychat:login-identifier:v1\\x00"+identifier))
 	ipMAC:=hmac.New(sha256.New,s.accessSecret);_,_=ipMAC.Write([]byte("haychat:login-ip:v1\\x00"+ip))
-	return phoneMAC.Sum(nil),ipMAC.Sum(nil)
+	return identifierMAC.Sum(nil),ipMAC.Sum(nil)
 }
 
 func (s *Service) recordLoginAttempt(ctx context.Context,phoneHash,ipHash []byte)error{
@@ -164,12 +250,20 @@ func (s *Service) recordLoginAttempt(ctx context.Context,phoneHash,ipHash []byte
 	now:=s.now().UTC()
 	if _,err=tx.Exec(ctx,"DELETE FROM auth_login_attempts WHERE created_at < $1",now.Add(-24*time.Hour));err!=nil{return errors.New("login unavailable")}
 	var phoneCount,ipCount int
-	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE phone_hash=$1 AND created_at>$2",phoneHash,now.Add(-15*time.Minute)).Scan(&phoneCount);err!=nil{return errors.New("login unavailable")}
+	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE identifier_hash=$1 AND created_at>$2",phoneHash,now.Add(-15*time.Minute)).Scan(&phoneCount);err!=nil{return errors.New("login unavailable")}
 	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE ip_hash=$1 AND created_at>$2",ipHash,now.Add(-15*time.Minute)).Scan(&ipCount);err!=nil{return errors.New("login unavailable")}
 	if phoneCount>=5||ipCount>=30{return ErrRateLimited}
 	if _,err=tx.Exec(ctx,"INSERT INTO auth_login_attempts(phone_hash,ip_hash,created_at) VALUES($1,$2,$3)",phoneHash,ipHash,now);err!=nil{return errors.New("login unavailable")}
 	if err=tx.Commit(ctx);err!=nil{return errors.New("login unavailable")}
 	return nil
+}
+
+func normalizeLoginIdentifier(value string)(string,bool){
+	value=strings.ToLower(strings.TrimSpace(value))
+	if e164Pattern.MatchString(value){return value,true}
+	if len(value)<=254&&emailPattern.MatchString(value){return value,true}
+	if usernamePattern.MatchString(value){return value,true}
+	return "",false
 }
 
 func validDevice(name,platform string)bool{
