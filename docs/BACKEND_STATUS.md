@@ -18,6 +18,8 @@ The Go API connects to PostgreSQL through a bounded pgx connection pool. Databas
 - `POST /v1/auth/login`: verifies Argon2id password hashes and creates a new device session.
 - `POST /v1/auth/refresh`: rotates opaque refresh tokens transactionally; reuse of an old token fails.
 - `POST /v1/auth/logout`: revokes a refresh session.
+- `GET /v1/devices` and `DELETE /v1/devices/{deviceID}`: authenticated device inventory and revocation; revocation invalidates the device sessions immediately.
+- Login attempts are throttled by keyed phone/IP hashes (5 attempts per phone and 30 per IP per 15 minutes); active devices are capped at 10 per account.
 - Access tokens are short-lived HS256 JWTs (15 minutes); refresh tokens are random opaque credentials stored only as SHA-256 hashes (30 days).
 - Bounded HTTP timeouts, graceful shutdown, request IDs, and response hardening headers.
 - Unit tests for routes and migration filename validation.
