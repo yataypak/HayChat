@@ -51,4 +51,25 @@ void main() {
     expect(find.text('Fotoğrafları gönderdim 🙂'), findsOneWidget);
     expect(find.text('Tamamdır, görüşürüz.'), findsNothing);
   });
+
+  testWidgets('opens a preview thread and adds a local message', (tester) async {
+    await tester.pumpWidget(const HayChatApp());
+
+    await tester.tap(find.text('Ayşe'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Önizleme sohbeti'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('chat-message-composer')),
+      'Merhaba HayChat',
+    );
+    await tester.tap(find.byTooltip('Gönder'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Merhaba HayChat'), findsOneWidget);
+    expect(
+      find.textContaining('Demo modu: mesajlar yalnızca bu uygulama oturumunda görünür'),
+      findsOneWidget,
+    );
+  });
 }
