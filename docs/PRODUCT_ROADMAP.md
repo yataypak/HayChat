@@ -106,8 +106,16 @@ Bu belge, HayChat'i Android öncelikli, çoklu platforma genişleyebilen, güven
 Her aşama; analiz, birim/widget/integration testleri, güvenlik kontrolleri ve Android release derlemesi geçmeden tamamlanmış sayılmaz.
 
 ## Gerçekleştirme notu
-Mevcut depo başlangıç seviyesinde bir Flutter arayüz prototipidir. Henüz gerçek hesap, sunucu, mesaj teslimi, E2EE, push veya arama altyapısı yoktur. Bu yol haritası bu özelliklerin var olduğunu iddia etmez; geliştirme kapsamını ve sıralamasını tanımlar. Sunucu kurulumu, alan adı, push anahtarları ve yayın imzalama sırları gibi kullanıcıya/işletmeye ait bilgiler güvenli yapılandırma gerektirir ve Git deposuna yazılmamalıdır.
+Mevcut depo Flutter istemci prototipidir. Sohbet alanında etkileşimli bir yerel demo akışı, mesaj/konuşma domain modelleri, repository sözleşmesi ve taslak gerçek zamanlı API protokolü bulunur. Demo mesajları uygulama belleğinde tutulur; başka cihaza gönderilmez ve kalıcı/şifreli depolama değildir. Henüz gerçek hesap, sunucu, mesaj teslimi, E2EE, push veya arama altyapısı yoktur. Bu yol haritası bu özelliklerin var olduğunu iddia etmez; geliştirme kapsamını ve sıralamasını tanımlar. Sunucu kurulumu, alan adı, push anahtarları ve yayın imzalama sırları gibi kullanıcıya/işletmeye ait bilgiler güvenli yapılandırma gerektirir ve Git deposuna yazılmamalıdır.
 
+### Uygulanan istemci temeli
+- `lib/features/chat/domain/`: mesaj, ek dosya ve konuşma veri modelleri; JSON serileştirme; repository sözleşmesi.
+- `lib/features/chat/data/`: yalnızca arayüz geliştirme ve test için kullanılan bellek içi demo repository.
+- `lib/features/chat/presentation/`: mesaj yazılabilen önizleme sohbet ekranı.
+- `docs/REALTIME_API.md`: WebSocket olay zarfı, gönderim/teslim/read/typing olayları, idempotency, senkronizasyon ve güvenlik gereksinimleri.
+- Domain ve widget testleri: model serileştirme, boş mesaj doğrulaması ve demo sohbet ekranı davranışları.
+
+Bu katman henüz production transport, güvenli yerel veritabanı veya kriptografik protokol değildir. Demo repository gerçek uygulama verisi için kullanılmamalıdır.
 
 ## Açık kaynak ve lisans politikası
 
