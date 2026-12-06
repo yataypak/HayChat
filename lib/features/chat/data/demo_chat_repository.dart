@@ -116,7 +116,7 @@ class DemoChatRepository implements ChatRepository {
         ? items.length
         : items.indexWhere((message) => message.id == beforeMessageId);
     final safeEnd = endIndex < 0 ? items.length : endIndex;
-    final start = (safeEnd - limit).clamp(0, safeEnd);
+    final start = (safeEnd - limit).clamp(0, safeEnd).toInt();
     return List.unmodifiable(items.sublist(start, safeEnd));
   }
 
