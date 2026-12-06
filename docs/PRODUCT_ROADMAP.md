@@ -107,3 +107,28 @@ Her aşama; analiz, birim/widget/integration testleri, güvenlik kontrolleri ve 
 
 ## Gerçekleştirme notu
 Mevcut depo başlangıç seviyesinde bir Flutter arayüz prototipidir. Henüz gerçek hesap, sunucu, mesaj teslimi, E2EE, push veya arama altyapısı yoktur. Bu yol haritası bu özelliklerin var olduğunu iddia etmez; geliştirme kapsamını ve sıralamasını tanımlar. Sunucu kurulumu, alan adı, push anahtarları ve yayın imzalama sırları gibi kullanıcıya/işletmeye ait bilgiler güvenli yapılandırma gerektirir ve Git deposuna yazılmamalıdır.
+
+
+## Ticari ürün ve lisans politikası (karar: kapalı kaynak)
+
+HayChat'in kendi uygulama kodu, marka varlıkları, sunucu iş mantığı ve özel ürün özellikleri tescilli/kapalı kaynak olarak geliştirilecektir. Depoda yayınlanan kaynak kodu şu an erişilebilir olsa da bu, ürünün açık kaynak lisansıyla yayımlandığı anlamına gelmez; dağıtım öncesinde uygun bir özel lisans ve telif hakkı bildirimi eklenmelidir. Depo erişimini özel yapmak ayrıca GitHub repo ayarı gerektirir; kod dosyalarını değiştirmek tek başına depoyu private yapmaz.
+
+### Lisans seçimi ve bağımlılık kapısı
+- Yeni bağımlılıklar varsayılan olarak Apache-2.0, MIT, BSD-2-Clause veya BSD-3-Clause gibi ticari kapalı kaynak dağıtımla genel olarak uyumlu lisanslardan seçilir.
+- AGPL/GPL ve kaynak paylaşımı/karşılıklı lisans yükümlülüğü doğurabilecek bağımlılıklar hukuk ve lisans incelemesi yapılmadan ürüne eklenmez.
+- Her sürümde Flutter/Dart, Android native, Rust, medya, kriptografi ve sunucu bağımlılıklarının SBOM'u ve üçüncü taraf lisans bildirimleri üretilir.
+- Üçüncü taraf lisans metinleri ve NOTICE bildirimleri uygulamanın "Açık kaynak lisansları" ekranında ve dağıtım paketinde sunulur.
+- Bu politika hukuki görüş değildir; ticari dağıtım öncesinde uzman lisans incelemesi yapılmalıdır.
+
+### Mesajlaşma SDK kararı
+- Matrix ekosistemindeki güncel SDK listesinde Matrix Dart SDK AGPL-3.0-only, Matrix Rust SDK ise Apache-2.0 olarak listelenmektedir. Kapalı kaynak hedefi nedeniyle AGPL lisanslı Dart SDK varsayılan tercih olmayacaktır.
+- Teknik prototip aşamasında Matrix Rust SDK + Flutter için yerel FFI köprüsü değerlendirilecek; Android performansı, E2EE, çoklu cihaz, bakım yükü ve lisans uyumu kanıtlanmadan kesin bağımlılık olarak sabitlenmeyecektir.
+- Matrix Rust SDK Apache-2.0 lisanslıdır; lisans bildirimi/NOTICE ve değişiklik bildirimleri gibi koşullar yerine getirilir.
+- Sunucu seçimi ayrı lisans kapısıdır. Synapse veya başka bir homeserver kullanılacaksa kendi lisansı, değiştirilip değiştirilmediği, ağ üzerinden sunulma koşulları ve işletim modeli ayrıca incelenir. İstemci SDK'sının lisansı sunucu yazılımının lisansını otomatik olarak belirlemez.
+- Alternatif olarak, kapalı kaynak özel backend (Go/Rust), PostgreSQL, Redis, WebSocket, S3 uyumlu şifreli medya depolama, FCM/APNs ve WebRTC mimarisi değerlendirilir. E2EE kriptografisi sıfırdan yazılmaz; denetlenmiş protokol ve kütüphane kullanılır.
+
+### Kapalı kaynak sürümleme ve yayın
+- Ürün kaynak kodu özel erişimli depoda tutulur; üretim sırları ve imzalama anahtarları Git'e konmaz.
+- CI içinde lisans taraması, bağımlılık zafiyet taraması, SBOM, test, analiz ve imzalı release kontrolleri bulunur.
+- Android imzalama anahtarı güvenli secret/HSM/CI ortamında saklanır; debug ve release anahtarları ayrılır.
+- Play Store yayınında Play App Signing ve In-App Updates; Play dışı dağıtımda imza doğrulamalı, kullanıcı onaylı Android yükleme akışı kullanılır.
