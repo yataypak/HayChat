@@ -1,0 +1,26 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:haychat/main.dart';
+
+void main() {
+  testWidgets('home navigation opens the settings page', (tester) async {
+    await tester.pumpWidget(const HayChatApp());
+
+    expect(find.text('HayChat'), findsOneWidget);
+    await tester.tap(find.text('Ayarlar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('GİZLİLİK VE GÜVENLİK'), findsOneWidget);
+    expect(find.text('DEPOLAMA VE VERİ'), findsOneWidget);
+    expect(find.text('Güncellemeler'), findsOneWidget);
+  });
+
+  testWidgets('chat search filters the sample conversation list', (tester) async {
+    await tester.pumpWidget(const HayChatApp());
+
+    await tester.enterText(find.byType(EditableText).first, 'Ayşe');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ayşe'), findsOneWidget);
+    expect(find.text('Mehmet'), findsNothing);
+  });
+}
