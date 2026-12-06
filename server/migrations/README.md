@@ -6,7 +6,7 @@ applies all pending migrations in one transaction, and records each version, fil
 checksum in `schema_migrations`. Re-running it is safe: already-applied migrations are skipped,
 and editing an applied migration causes a hard error. Add a new numbered `.up.sql` file instead.
 
-The current schema includes phone-verification challenges and one-time verification grants, account/device/session tables, ciphertext-only message and outbox tables, and privacy-preserving login-throttle metadata. OTP codes are stored only as keyed HMAC digests; successful verification grants are stored only as SHA-256 hashes. The API can deliver signup codes through the Twilio adapter. The raw verification grant and refresh token are returned only once to the client.
+The current schema includes phone-verification challenges and one-time verification grants, account/device/session tables with optional unique email and username login aliases, ciphertext-only message and outbox tables, and privacy-preserving identifier/IP login-throttle metadata. OTP codes are stored only as keyed HMAC digests; successful verification grants are stored only as SHA-256 hashes. The API can deliver signup codes through the Twilio adapter. The raw verification grant and refresh token are returned only once to the client.
 
 Rollback SQL is kept separately under `server/rollback/`; the runner never executes rollback files.
 Schema changes should be forward-only and reviewed before deployment.
