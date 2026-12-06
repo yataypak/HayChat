@@ -1,6 +1,6 @@
 # HayChat phone verification security
 
-This stage adds reusable OTP cryptographic primitives only. It does not expose public endpoints, deliver SMS, or authenticate accounts.
+The backend now exposes signup OTP request and verification endpoints, persists only keyed code digests, and can deliver messages through Twilio. A successful check returns a one-time, ten-minute verification grant; it is not an authenticated session.
 
 ## Required integration contract
 
@@ -9,12 +9,16 @@ This stage adds reusable OTP cryptographic primitives only. It does not expose p
 - Store only the HMAC-SHA256 digest returned by `internal/otp.Digest`; never store or log the plaintext code.
 - Bind every digest to the normalized E.164 phone number and purpose (`signup`, `login`, or `change_phone`).
 - Send the code through a configured SMS provider. Provider credentials belong in secret storage, never source control.
-- Use a short expiry (typically five minutes), cap attempts at five, and enforce per-phone, per-IP, and global send limits.
+- Use a five-minute challenge expiry, cap attempts at five, and enforce per-phone (3/15 minutes), per-IP (10/hour), and global (1000/minute) send limits.
 - Verification must lock the challenge row (or use an equivalent atomic conditional update), check expiry and attempt count, increment failed attempts, and consume a successful challenge exactly once in the same transaction.
 - Do not reveal whether a phone number is registered. Use generic responses and avoid account enumeration.
 - Hash request IP metadata with a separate domain in the HMAC helper; do not persist raw IP addresses in challenge records.
 - Only issue an authenticated session after a successful, purpose-correct challenge and account policy checks.
 
+## Configuration
+
+Set `HAYCHAT_OTP_HMAC_SECRET` to base64-encoded output of a cryptographically random 32-byte secret. Configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER` in the deployment secret manager. Never commit these values. In Docker Compose, the verification endpoints remain disabled until all values and the database are configured.
+
 ## Important limitation
 
-The helpers in this package do not provide rate limiting, database transactionality, SMS delivery, account registration, or session issuance. Those must be implemented together in the HTTP/service layer before the feature is exposed to users. Have the final flow reviewed and tested before production use.
+The verification grant is not yet consumed by an account-registration/login endpoint. Do not treat it as an authenticated session. Trusted-proxy IP handling, SMS provider account controls, operational monitoring, and production security review remain necessary.
