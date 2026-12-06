@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	authservice "github.com/yataypak/HayChat/server/internal/auth"
 	"github.com/yataypak/HayChat/server/migrations"
 	"github.com/yataypak/HayChat/server/internal/sms"
 	"github.com/yataypak/HayChat/server/internal/verification"
@@ -32,6 +33,7 @@ type api struct {
 	version string
 	db      *pgxpool.Pool
 	verification *verification.Service
+	auth *authservice.Service
 }
 
 func (a api) routes() http.Handler {
@@ -57,6 +59,10 @@ func (a api) routes() http.Handler {
 		}
 		writeJSON(w, http.StatusOK, response{OK: true, Service: "haychat-api", Version: a.version})
 	}))
+	mux.HandleFunc("/v1/auth/register", method(http.MethodPost, a.register))
+	mux.HandleFunc("/v1/auth/login", method(http.MethodPost, a.login))
+	mux.HandleFunc("/v1/auth/refresh", method(http.MethodPost, a.refresh))
+	mux.HandleFunc("/v1/auth/logout", method(http.MethodPost, a.logout))
 	mux.HandleFunc("/v1/auth/phone/request", method(http.MethodPost, a.requestPhoneCode))
 	mux.HandleFunc("/v1/auth/phone/verify", method(http.MethodPost, a.verifyPhoneCode))
 	mux.HandleFunc("/v1/meta", method(http.MethodGet, func(w http.ResponseWriter, _ *http.Request) {
@@ -194,6 +200,98 @@ func verificationFromEnvironment(db *pgxpool.Pool) *verification.Service {
 	return service
 }
 
+
+type registerRequest struct {
+	Phone string `json:"phone"`
+	DisplayName string `json:"display_name"`
+	Password string `json:"password"`
+	VerificationToken string `json:"verification_token"`
+	DeviceName string `json:"device_name"`
+	Platform string `json:"platform"`
+}
+type loginRequest struct {
+	Phone string `json:"phone"`
+	Password string `json:"password"`
+	DeviceName string `json:"device_name"`
+	Platform string `json:"platform"`
+}
+type refreshRequest struct { RefreshToken string `json:"refresh_token"` }
+
+func writeSession(w http.ResponseWriter, status int, session authservice.Session) {
+	w.Header().Set("Content-Type","application/json; charset=utf-8")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(session)
+}
+
+func (a api) register(w http.ResponseWriter,r *http.Request) {
+	if a.auth==nil { writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return }
+	var req registerRequest
+	if !decodeRequest(w,r,&req){return}
+	session,err:=a.auth.Register(r.Context(),authservice.RegisterInput{Phone:req.Phone,DisplayName:req.DisplayName,Password:req.Password,VerificationToken:req.VerificationToken,DeviceName:req.DeviceName,Platform:req.Platform})
+	if err!=nil {
+		switch {
+		case errors.Is(err,authservice.ErrInvalidRequest),errors.Is(err,authservice.ErrWeakPassword),errors.Is(err,authservice.ErrInvalidCredentials):
+			writeJSON(w,http.StatusBadRequest,response{OK:false,Error:"invalid_registration"});return
+		case errors.Is(err,authservice.ErrAccountExists):
+			writeJSON(w,http.StatusConflict,response{OK:false,Error:"account_already_exists"});return
+		default:
+			log.Printf("account registration failed: %v",err)
+			writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"registration_unavailable"});return
+		}
+	}
+	writeSession(w,http.StatusCreated,session)
+}
+
+func (a api) login(w http.ResponseWriter,r *http.Request) {
+	if a.auth==nil { writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return }
+	var req loginRequest
+	if !decodeRequest(w,r,&req){return}
+	session,err:=a.auth.Login(r.Context(),authservice.LoginInput{Phone:req.Phone,Password:req.Password,DeviceName:req.DeviceName,Platform:req.Platform})
+	if err!=nil {
+		if errors.Is(err,authservice.ErrInvalidCredentials){writeJSON(w,http.StatusUnauthorized,response{OK:false,Error:"invalid_credentials"});return}
+		log.Printf("account login failed: %v",err)
+		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"login_unavailable"});return
+	}
+	writeSession(w,http.StatusOK,session)
+}
+
+func (a api) refresh(w http.ResponseWriter,r *http.Request) {
+	if a.auth==nil { writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return }
+	var req refreshRequest
+	if !decodeRequest(w,r,&req){return}
+	session,err:=a.auth.Refresh(r.Context(),req.RefreshToken)
+	if err!=nil {
+		if errors.Is(err,authservice.ErrInvalidCredentials){writeJSON(w,http.StatusUnauthorized,response{OK:false,Error:"invalid_refresh_token"});return}
+		log.Printf("session refresh failed: %v",err)
+		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"refresh_unavailable"});return
+	}
+	writeSession(w,http.StatusOK,session)
+}
+
+func (a api) logout(w http.ResponseWriter,r *http.Request) {
+	if a.auth==nil { writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"auth_unavailable"});return }
+	var req refreshRequest
+	if !decodeRequest(w,r,&req){return}
+	if err:=a.auth.Logout(r.Context(),req.RefreshToken);err!=nil {
+		log.Printf("session logout failed: %v",err)
+		writeJSON(w,http.StatusServiceUnavailable,response{OK:false,Error:"logout_unavailable"});return
+	}
+	writeJSON(w,http.StatusOK,response{OK:true})
+}
+
+func authFromEnvironment(db *pgxpool.Pool) *authservice.Service {
+	if db==nil{return nil}
+	encoded:=strings.TrimSpace(os.Getenv("HAYCHAT_ACCESS_TOKEN_SECRET"))
+	secret,err:=base64.StdEncoding.DecodeString(encoded)
+	if err!=nil||len(secret)<32 {
+		log.Print("authentication disabled: HAYCHAT_ACCESS_TOKEN_SECRET must be base64-encoded 32+ random bytes")
+		return nil
+	}
+	service,err:=authservice.New(db,secret)
+	if err!=nil{log.Printf("authentication disabled: %v",err);return nil}
+	return service
+}
+
 func main() {
 	addr := strings.TrimSpace(os.Getenv("HAYCHAT_ADDR"))
 	if addr == "" {
@@ -215,7 +313,7 @@ func main() {
 		defer db.Close()
 	}
 	server := &http.Server{
-		Addr: addr, Handler: api{version: version, db: db, verification: verificationFromEnvironment(db)}.routes(),
+		Addr: addr, Handler: api{version: version, db: db, verification: verificationFromEnvironment(db), auth: authFromEnvironment(db)}.routes(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
 	}
