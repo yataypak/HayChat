@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: haychat-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: haychat
+      POSTGRES_USER: haychat
+      POSTGRES_PASSWORD: ${HAYCHAT_DB_PASSWORD:?Set HAYCHAT_DB_PASSWORD in your environment}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - haychat-postgres-data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U haychat -d haychat"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  haychat-postgres-data:
