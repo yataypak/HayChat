@@ -23,7 +23,32 @@ var (
 	ErrInvalidRequest = errors.New("invalid authentication request")
 )
 
-var e164Pattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}package auth
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"regexp"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/yataypak/HayChat/server/internal/verification"
+)
+
+var (
+	ErrInvalidCredentials = errors.New("invalid credentials")
+	ErrAccountExists = errors.New("account already exists")
+	ErrRateLimited = errors.New("login rate limited")
+	ErrDeviceLimit = errors.New("active device limit reached")
+	ErrInvalidRequest = errors.New("invalid authentication request")
+)
+
+)\n\nvar e164Pattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)
 
 type Service struct {
 	db *pgxpool.Pool
@@ -174,5 +199,57 @@ func validDevice(name,platform string)bool{
 	if len(name)<1||len(name)>80{return false}
 	switch platform{case "android","ios","web","desktop":return true}
 	return false
+}
+
+
+type Device struct {
+	ID string `json:"id"`
+	Name string `json:"device_name"`
+	Platform string `json:"platform"`
+	CreatedAt time.Time `json:"created_at"`
+	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
+}
+
+func (s *Service) Authenticate(ctx context.Context,token string)(Claims,error){
+	claims,err:=parseAccess(s.accessSecret,token,s.now().UTC())
+	if err!=nil{return Claims{},ErrInvalidCredentials}
+	var active bool
+	err=s.db.QueryRow(ctx,`SELECT EXISTS(
+		SELECT 1 FROM refresh_sessions rs
+		JOIN accounts a ON a.id=rs.account_id
+		JOIN devices d ON d.id=rs.device_id AND d.account_id=rs.account_id
+		WHERE rs.id=$1 AND rs.account_id=$2 AND rs.device_id=$3
+		  AND rs.revoked_at IS NULL AND rs.expires_at>$4
+		  AND a.status='active' AND d.revoked_at IS NULL
+	)`,claims.SessionID,claims.Subject,claims.DeviceID,s.now().UTC()).Scan(&active)
+	if err!=nil||!active{return Claims{},ErrInvalidCredentials}
+	return claims,nil
+}
+
+func (s *Service) ListDevices(ctx context.Context,accountID string)([]Device,error){
+	rows,err:=s.db.Query(ctx,`SELECT id::text,device_name,platform,created_at,last_seen_at
+		FROM devices WHERE account_id=$1 AND revoked_at IS NULL ORDER BY last_seen_at DESC NULLS LAST,created_at DESC`,accountID)
+	if err!=nil{return nil,errors.New("could not list devices")}
+	defer rows.Close()
+	devices:=make([]Device,0)
+	for rows.Next(){
+		var d Device
+		if err:=rows.Scan(&d.ID,&d.Name,&d.Platform,&d.CreatedAt,&d.LastSeenAt);err!=nil{return nil,errors.New("could not list devices")}
+		devices=append(devices,d)
+	}
+	if err:=rows.Err();err!=nil{return nil,errors.New("could not list devices")}
+	return devices,nil
+}
+
+func (s *Service) RevokeDevice(ctx context.Context,accountID,deviceID string)error{
+	if !uuidPattern.MatchString(deviceID){return ErrInvalidRequest}
+	tx,err:=s.db.BeginTx(ctx,pgx.TxOptions{});if err!=nil{return errors.New("could not revoke device")}
+	defer func(){_=tx.Rollback(context.Background())}()
+	tag,err:=tx.Exec(ctx,"UPDATE devices SET revoked_at=$3 WHERE id=$1 AND account_id=$2 AND revoked_at IS NULL",deviceID,accountID,s.now().UTC())
+	if err!=nil{return errors.New("could not revoke device")}
+	if tag.RowsAffected()!=1{return ErrInvalidRequest}
+	if _,err=tx.Exec(ctx,"UPDATE refresh_sessions SET revoked_at=$3 WHERE device_id=$1 AND account_id=$2 AND revoked_at IS NULL",deviceID,accountID,s.now().UTC());err!=nil{return errors.New("could not revoke device")}
+	if err=tx.Commit(ctx);err!=nil{return errors.New("could not revoke device")}
+	return nil
 }
 
