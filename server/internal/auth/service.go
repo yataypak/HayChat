@@ -129,6 +129,7 @@ func (s *Service) Refresh(ctx context.Context,token string)(Session,error){
 	var sessionID,accountID,deviceID string
 	err=tx.QueryRow(ctx,`SELECT rs.id::text,rs.account_id::text,rs.device_id::text
 		FROM refresh_sessions rs JOIN accounts a ON a.id=rs.account_id
+		JOIN devices d ON d.id=rs.device_id AND d.account_id=rs.account_id AND d.revoked_at IS NULL
 		WHERE rs.token_hash=$1 AND rs.revoked_at IS NULL AND rs.expires_at>$2 AND a.status='active'
 		FOR UPDATE OF rs`,oldHash,s.now().UTC()).Scan(&sessionID,&accountID,&deviceID)
 	if err!=nil{return Session{},ErrInvalidCredentials}
