@@ -9,7 +9,7 @@ import (
 func TestAccessTokenRoundTripAndTamper(t *testing.T) {
 	secret:=bytes.Repeat([]byte{4},32)
 	now:=time.Date(2026,12,6,12,0,0,0,time.UTC)
-	token,_,err:=signAccess(secret,"account-1","device-1",now)
+	token,_,err:=signAccess(secret,"account-1","device-1","session-1",now)
 	if err!=nil{t.Fatal(err)}
 	claims,err:=parseAccess(secret,token,now)
 	if err!=nil{t.Fatal(err)}
