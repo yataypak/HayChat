@@ -7,6 +7,32 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
+  static Future<void> clearSession() async {
+    const storage = FlutterSecureStorage();
+    final refresh = await storage.read(key: 'refresh_token');
+    final prefs = await SharedPreferences.getInstance();
+    final base = prefs.getString('haychat_api_base_url');
+    if (refresh != null && refresh.isNotEmpty && base != null && base.isNotEmpty) {
+      final uri = Uri.tryParse(base);
+      if (uri != null && uri.scheme == 'https' && uri.hasAuthority) {
+        final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+        try {
+          final request = await client.postUrl(uri.resolve('/v1/auth/logout')).timeout(const Duration(seconds: 6));
+          request.headers.contentType = ContentType.json;
+          request.add(utf8.encode(jsonEncode({'refresh_token': refresh})));
+          final response = await request.close().timeout(const Duration(seconds: 6));
+          await response.drain<void>();
+        } catch (_) {
+          // Local credentials are cleared even when the server is unreachable.
+        } finally {
+          client.close(force: true);
+        }
+      }
+    }
+    await storage.delete(key: 'access_token');
+    await storage.delete(key: 'refresh_token');
+  }
+
   const LoginPage({super.key, required this.onAuthenticated});
   final VoidCallback onAuthenticated;
 
