@@ -1,0 +1,9 @@
+DROP TABLE IF EXISTS refresh_sessions;
+DROP TABLE IF EXISTS message_outbox;
+ALTER TABLE IF EXISTS conversation_members
+    DROP CONSTRAINT IF EXISTS conversation_members_last_read_fk;
+DROP TABLE IF EXISTS messages;
+DROP TABLE IF EXISTS conversation_members;
+DROP TABLE IF EXISTS conversations;
+DROP TABLE IF EXISTS devices;
+DROP TABLE IF EXISTS accounts;
