@@ -15,8 +15,30 @@ void main() {
     await tester.tap(find.text('Ayarlar'));
     await tester.pumpAndSettle();
 
+    final settingsScroll = find.descendant(
+      of: find.byType(SettingsPage),
+      matching: find.byType(Scrollable),
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('GİZLİLİK VE GÜVENLİK'),
+      250,
+      scrollable: settingsScroll,
+    );
     expect(find.text('GİZLİLİK VE GÜVENLİK'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('DEPOLAMA VE VERİ'),
+      300,
+      scrollable: settingsScroll,
+    );
     expect(find.text('DEPOLAMA VE VERİ'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Güncellemeler'),
+      300,
+      scrollable: settingsScroll,
+    );
     expect(find.text('Güncellemeler'), findsOneWidget);
   });
 
