@@ -42,12 +42,23 @@ jobs:
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.mod
+      - name: Resolve and verify Go dependencies
+        run: |
+          go mod tidy
+          go mod verify
       - name: Run unit tests
         run: go test -race -cover ./...
       - name: Run static checks
         run: go vet ./...
       - name: Build API
         run: go build -trimpath ./...
+      - name: Preserve generated module checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: haychat-go-sum
+          path: server/go.sum
+          if-no-files-found: error
+          retention-days: 7
       - name: Apply PostgreSQL migrations
         env:
           PGPASSWORD: haychat_ci_password
