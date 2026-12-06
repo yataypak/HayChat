@@ -2,6 +2,9 @@ package auth
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"regexp"
 	"strings"
@@ -15,6 +18,8 @@ import (
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrAccountExists = errors.New("account already exists")
+	ErrRateLimited = errors.New("login rate limited")
+	ErrDeviceLimit = errors.New("active device limit reached")
 	ErrInvalidRequest = errors.New("invalid authentication request")
 )
 
@@ -82,14 +87,16 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (Session,error
 	if err!=nil{return Session{},errors.New("registration unavailable")}
 	_,err=tx.Exec(ctx,`INSERT INTO refresh_sessions(id,account_id,device_id,token_hash,expires_at) VALUES($1,$2,$3,$4,$5)`,sessionID,accountID,deviceID,refreshHash,refreshExpires)
 	if err!=nil{return Session{},errors.New("registration unavailable")}
-	access,accessExpires,err:=signAccess(s.accessSecret,accountID,deviceID,now); if err!=nil{return Session{},err}
+	access,accessExpires,err:=signAccess(s.accessSecret,accountID,deviceID,sessionID,now); if err!=nil{return Session{},err}
 	if err=tx.Commit(ctx); err!=nil{return Session{},errors.New("registration unavailable")}
 	return Session{AccountID:accountID,DeviceID:deviceID,AccessToken:access,RefreshToken:refresh,TokenType:"Bearer",AccessExpiresAt:accessExpires,RefreshExpiresAt:refreshExpires},nil
 }
 
-func (s *Service) Login(ctx context.Context,in LoginInput)(Session,error){
+func (s *Service) Login(ctx context.Context,in LoginInput,remoteIP string)(Session,error){
 	in.Phone=strings.TrimSpace(in.Phone)
-	if !e164Pattern.MatchString(in.Phone)||len(in.Password)==0||len(in.Password)>128||!validDevice(in.DeviceName,in.Platform){return Session{},ErrInvalidCredentials}
+	if !e164Pattern.MatchString(in.Phone)||len(in.Password)==0||len(in.Password)>128||!validDevice(in.DeviceName,in.Platform)||strings.TrimSpace(remoteIP)==""{return Session{},ErrInvalidCredentials}
+	phoneHash,ipHash:=s.loginRateHashes(in.Phone,remoteIP)
+	if err:=s.recordLoginAttempt(ctx,phoneHash,ipHash);err!=nil{return Session{},err}
 	var accountID,passwordHash,status string
 	err:=s.db.QueryRow(ctx,`SELECT id::text,password_hash,status FROM accounts WHERE phone_e164=$1`,in.Phone).Scan(&accountID,&passwordHash,&status)
 	if err!=nil||status!="active"||!verifyPassword(passwordHash,in.Password){return Session{},ErrInvalidCredentials}
@@ -99,12 +106,16 @@ func (s *Service) Login(ctx context.Context,in LoginInput)(Session,error){
 	now:=s.now().UTC(); refreshExpires:=now.Add(30*24*time.Hour)
 	tx,err:=s.db.BeginTx(ctx,pgx.TxOptions{});if err!=nil{return Session{},errors.New("login unavailable")}
 	defer func(){_ = tx.Rollback(context.Background())}()
+	var activeDevices int
+	if err=tx.QueryRow(ctx,"SELECT count(*) FROM devices WHERE account_id=$1 AND revoked_at IS NULL",accountID).Scan(&activeDevices);err!=nil{return Session{},errors.New("login unavailable")}
+	if activeDevices>=10{return Session{},ErrDeviceLimit}
 	_,err=tx.Exec(ctx,`INSERT INTO devices(id,account_id,device_name,platform,last_seen_at) VALUES($1,$2,$3,$4,$5)`,deviceID,accountID,in.DeviceName,in.Platform,now)
 	if err!=nil{return Session{},errors.New("login unavailable")}
 	_,err=tx.Exec(ctx,`INSERT INTO refresh_sessions(id,account_id,device_id,token_hash,expires_at) VALUES($1,$2,$3,$4,$5)`,sessionID,accountID,deviceID,refreshHash,refreshExpires)
 	if err!=nil{return Session{},errors.New("login unavailable")}
-	access,accessExpires,err:=signAccess(s.accessSecret,accountID,deviceID,now);if err!=nil{return Session{},err}
+	access,accessExpires,err:=signAccess(s.accessSecret,accountID,deviceID,sessionID,now);if err!=nil{return Session{},err}
 	if err=tx.Commit(ctx);err!=nil{return Session{},errors.New("login unavailable")}
+	_,_ = s.db.Exec(ctx,"DELETE FROM auth_login_attempts WHERE phone_hash=$1",phoneHash)
 	return Session{AccountID:accountID,DeviceID:deviceID,AccessToken:access,RefreshToken:refresh,TokenType:"Bearer",AccessExpiresAt:accessExpires,RefreshExpiresAt:refreshExpires},nil
 }
 
@@ -123,7 +134,7 @@ func (s *Service) Refresh(ctx context.Context,token string)(Session,error){
 	now:=s.now().UTC(); refreshExpires:=now.Add(30*24*time.Hour)
 	_,err=tx.Exec(ctx,"UPDATE refresh_sessions SET token_hash=$2,expires_at=$3 WHERE id=$1",sessionID,newHash,refreshExpires)
 	if err!=nil{return Session{},errors.New("session refresh unavailable")}
-	access,accessExpires,err:=signAccess(s.accessSecret,accountID,deviceID,now);if err!=nil{return Session{},err}
+	access,accessExpires,err:=signAccess(s.accessSecret,accountID,deviceID,sessionID,now);if err!=nil{return Session{},err}
 	if err=tx.Commit(ctx);err!=nil{return Session{},errors.New("session refresh unavailable")}
 	return Session{AccountID:accountID,DeviceID:deviceID,AccessToken:access,RefreshToken:refresh,TokenType:"Bearer",AccessExpiresAt:accessExpires,RefreshExpiresAt:refreshExpires},nil
 }
@@ -132,6 +143,29 @@ func (s *Service) Logout(ctx context.Context,token string)error{
 	if len(token)<40||len(token)>64{return nil}
 	_,err:=s.db.Exec(ctx,"UPDATE refresh_sessions SET revoked_at=$2 WHERE token_hash=$1 AND revoked_at IS NULL",hashRefreshToken(token),s.now().UTC())
 	if err!=nil{return errors.New("logout unavailable")}
+	return nil
+}
+
+
+func (s *Service) loginRateHashes(phone,ip string)([]byte,[]byte){
+	phoneMAC:=hmac.New(sha256.New,s.accessSecret);_,_=phoneMAC.Write([]byte("haychat:login-phone:v1\\x00"+phone))
+	ipMAC:=hmac.New(sha256.New,s.accessSecret);_,_=ipMAC.Write([]byte("haychat:login-ip:v1\\x00"+ip))
+	return phoneMAC.Sum(nil),ipMAC.Sum(nil)
+}
+
+func (s *Service) recordLoginAttempt(ctx context.Context,phoneHash,ipHash []byte)error{
+	tx,err:=s.db.BeginTx(ctx,pgx.TxOptions{});if err!=nil{return errors.New("login unavailable")}
+	defer func(){_=tx.Rollback(context.Background())}()
+	if _,err=tx.Exec(ctx,"SELECT pg_advisory_xact_lock(hashtextextended($1,0))","login-phone:"+hex.EncodeToString(phoneHash));err!=nil{return errors.New("login unavailable")}
+	if _,err=tx.Exec(ctx,"SELECT pg_advisory_xact_lock(hashtextextended($1,0))","login-ip:"+hex.EncodeToString(ipHash));err!=nil{return errors.New("login unavailable")}
+	now:=s.now().UTC()
+	if _,err=tx.Exec(ctx,"DELETE FROM auth_login_attempts WHERE created_at < $1",now.Add(-24*time.Hour));err!=nil{return errors.New("login unavailable")}
+	var phoneCount,ipCount int
+	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE phone_hash=$1 AND created_at>$2",phoneHash,now.Add(-15*time.Minute)).Scan(&phoneCount);err!=nil{return errors.New("login unavailable")}
+	if err=tx.QueryRow(ctx,"SELECT count(*) FROM auth_login_attempts WHERE ip_hash=$1 AND created_at>$2",ipHash,now.Add(-15*time.Minute)).Scan(&ipCount);err!=nil{return errors.New("login unavailable")}
+	if phoneCount>=5||ipCount>=30{return ErrRateLimited}
+	if _,err=tx.Exec(ctx,"INSERT INTO auth_login_attempts(phone_hash,ip_hash,created_at) VALUES($1,$2,$3)",phoneHash,ipHash,now);err!=nil{return errors.New("login unavailable")}
+	if err=tx.Commit(ctx);err!=nil{return errors.New("login unavailable")}
 	return nil
 }
 
