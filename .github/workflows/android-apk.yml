@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -26,12 +26,15 @@ jobs:
       - name: Generate Android platform files
         run: |
           if [ ! -d android ]; then
-            flutter create --platforms=android --org com.haychat.app /tmp/haychat-platform
-            cp -R /tmp/haychat-platform/android ./android
+            flutter create --platforms=android --org com.haychat.app --project-name haychat_platform /tmp/haychat_platform
+            cp -R /tmp/haychat_platform/android ./android
           fi
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter build apk --release
+      - name: Install Flutter dependencies
+        run: flutter pub get
+      - name: Analyze Flutter code
+        run: flutter analyze
+      - name: Build release APK
+        run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
           name: haychat-android-release
