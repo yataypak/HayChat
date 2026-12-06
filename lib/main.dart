@@ -1,5 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'features/chat/data/demo_chat_repository.dart';
+import 'features/chat/presentation/chat_thread_page.dart';
 
 void main() => runApp(const HayChatApp());
 
@@ -79,11 +84,12 @@ class HayChatHome extends StatefulWidget {
 class _HayChatHomeState extends State<HayChatHome> {
   int _tab = 0;
   final _searchController = TextEditingController();
+  final _chatRepository = DemoChatRepository();
 
   static const _chats = [
-    _Chat('HayChat Ekibi', 'Yeni özellikler yakında burada!', '09:42', 'H', 3),
-    _Chat('Ayşe', 'Fotoğrafları gönderdim 🙂', '08:56', 'A', 0),
-    _Chat('Mehmet', 'Tamamdır, görüşürüz.', 'Dün', 'M', 0),
+    _Chat('HayChat Ekibi', 'Yeni özellikler yakında burada!', '09:42', 'H', 3, 'demo-team'),
+    _Chat('Ayşe', 'Fotoğrafları gönderdim 🙂', '08:56', 'A', 0, 'demo-ayse'),
+    _Chat('Mehmet', 'Tamamdır, görüşürüz.', 'Dün', 'M', 0, 'demo-mehmet'),
     _Chat('Yazılım Topluluğu', 'Ali: Harika olmuş 🚀', 'Dün', 'Y', 12),
     _Chat('Aile', 'Akşam kaçta geliyorsun?', 'Pzt', 'A', 1),
   ];
@@ -91,6 +97,7 @@ class _HayChatHomeState extends State<HayChatHome> {
   @override
   void dispose() {
     _searchController.dispose();
+    unawaited(_chatRepository.dispose());
     super.dispose();
   }
 
@@ -239,7 +246,17 @@ class _HayChatHomeState extends State<HayChatHome> {
                         ),
                     ],
                   ),
-                  onTap: () => _showInfo(chat.name, 'Bu sohbet şu anda örnek arayüz verisi kullanıyor. Gerçek mesajlaşma servisi sonraki geliştirme aşamasında bağlanacak.'),
+                  onTap: chat.conversationId == null
+                      ? () => _showInfo(chat.name, 'Bu sohbet örnek liste kaydıdır; henüz mesaj akışına bağlı değildir.')
+                      : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ChatThreadPage(
+                                conversationId: chat.conversationId!,
+                                title: chat.name,
+                                repository: _chatRepository,
+                              ),
+                            ),
+                          ),
                 );
               },
             );
@@ -264,12 +281,13 @@ class _HayChatHomeState extends State<HayChatHome> {
 }
 
 class _Chat {
-  const _Chat(this.name, this.message, this.time, this.initial, this.unread);
+  const _Chat(this.name, this.message, this.time, this.initial, this.unread, [this.conversationId]);
   final String name;
   final String message;
   final String time;
   final String initial;
   final int unread;
+  final String? conversationId;
 }
 
 class _Status extends StatelessWidget {
