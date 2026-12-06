@@ -6,10 +6,7 @@ applies all pending migrations in one transaction, and records each version, fil
 checksum in `schema_migrations`. Re-running it is safe: already-applied migrations are skipped,
 and editing an applied migration causes a hard error. Add a new numbered `.up.sql` file instead.
 
-The current schema includes phone-verification challenge storage. It stores a keyed 32-byte digest,
-expiry, consumed state, attempt counter, and an optional hashed request-IP value. It does not send
-SMS messages or prove a number was verified; the delivery provider and verification endpoints are
-separate pending work.
+The current schema includes phone-verification challenges and one-time verification grants, account/device/session tables, ciphertext-only message and outbox tables, and privacy-preserving login-throttle metadata. OTP codes are stored only as keyed HMAC digests; successful verification grants are stored only as SHA-256 hashes. The API can deliver signup codes through the Twilio adapter. The raw verification grant and refresh token are returned only once to the client.
 
 Rollback SQL is kept separately under `server/rollback/`; the runner never executes rollback files.
 Schema changes should be forward-only and reviewed before deployment.
@@ -20,6 +17,12 @@ From the `server` directory:
 
 ```sh
 export HAYCHAT_DB_PASSWORD='replace-with-a-local-development-secret'
+export HAYCHAT_OTP_HMAC_SECRET="$(openssl rand -base64 32)"
+export HAYCHAT_ACCESS_TOKEN_SECRET="$(openssl rand -base64 32)"
+# Configure Twilio secrets only when real SMS delivery is required.
+export TWILIO_ACCOUNT_SID='your-account-sid'
+export TWILIO_AUTH_TOKEN='your-auth-token'
+export TWILIO_FROM_NUMBER='+15005550006'
 docker compose up --build -d
 docker compose logs -f api
 ```
@@ -38,8 +41,8 @@ Do not delete a production volume to apply schema changes.
   session secrets, raw refresh tokens, or plaintext verification codes.
 - Store only a SHA-256 hash of refresh tokens and push tokens where applicable. Verification-code
   digests must be keyed (HMAC) with a server secret; a plain hash of a short numeric code is unsafe.
-- Password hashes must be produced by a modern password-hashing function such as Argon2id
-  with per-password salt and tuned parameters. Do not use plain SHA-256 for passwords.
+- Password hashes use Argon2id with a per-password random salt and bounded verification parameters. Do not use plain SHA-256 for passwords.
+- Keep `HAYCHAT_OTP_HMAC_SECRET` and `HAYCHAT_ACCESS_TOKEN_SECRET` independent, random, and at least 32 bytes. Keep Twilio credentials in a secret manager; never commit them.
 - Application authorization must verify active conversation membership before reading,
   sending, acknowledging, or listing messages.
 - Database constraints are defense-in-depth, not a replacement for authorization checks.
