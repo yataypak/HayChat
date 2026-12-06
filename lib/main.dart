@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'features/auth/presentation/login_page.dart';
@@ -277,9 +276,7 @@ class _HayChatHomeState extends State<HayChatHome> {
   }
 
   Future<void> _logout() async {
-    const storage = FlutterSecureStorage();
-    await storage.delete(key: 'access_token');
-    await storage.delete(key: 'refresh_token');
+    await LoginPage.clearSession();
     widget.onLogout();
   }
 
