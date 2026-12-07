@@ -88,7 +88,20 @@ class NewGroupController extends State<NewGroup> {
       groupName: nameController.text.trim().isNotEmpty
           ? nameController.text.trim()
           : null,
-      powerLevelContentOverride: publicGroup
+      powerLevelContentOverride: channelMode
+          ? {
+              // Announcement channels are read-only for ordinary members.
+              // Owners/moderators keep the default creator power level.
+              'events_default': 50,
+              'state_default': 50,
+              'events': {
+                'm.room.message': 50,
+                'm.room.encrypted': 50,
+                // Members may react without being able to publish messages.
+                'm.reaction': 0,
+              },
+            }
+          : publicGroup
           ? null
           : {
               'events': {MatrixRtcCallMember.eventType: 0},
