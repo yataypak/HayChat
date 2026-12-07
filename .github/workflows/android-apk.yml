@@ -128,11 +128,15 @@ jobs:
         run: flutter test
       - name: Analyze Flutter code
         run: flutter analyze --no-fatal-infos
-      - name: Build release APK
-        run: flutter build apk --release
+      - name: Build split release APKs
+        run: flutter build apk --release --split-per-abi
+      - name: Verify APK outputs
+        run: |
+          ls -lh build/app/outputs/flutter-apk/*.apk
+          test -n "$(find build/app/outputs/flutter-apk -maxdepth 1 -type f -name '*.apk' -print -quit)"
       - uses: actions/upload-artifact@v4
         with:
-          name: haychat-android-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: HayChat-Android-APKs
+          path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
