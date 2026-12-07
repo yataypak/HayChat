@@ -3,7 +3,7 @@
 ## Product identity
 - Product name: HayChat
 - Tagline: Özgürce konuş. Güvende kal.
-- Brand system: flat 2D HC speech mark; navy #0B1530, cyan #27C2F4, white #FFFFFF.
+- Brand system: flat 2D HC speech mark; navy #00102B, cyan #00BFEF, white #FFFFFF.
 - Visual direction: friendly, calm, professional. No 3D, bevel, metallic treatment, glow or drop shadow.
 
 ## Current development scope
