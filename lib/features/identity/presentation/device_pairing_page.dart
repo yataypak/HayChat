@@ -19,10 +19,14 @@ class _DevicePairingPageState extends State<DevicePairingPage> {
 
   Future<void> _onDetect(BarcodeCapture capture) async {
     if (_processing) return;
-    final raw = capture.barcodes
-        .map((barcode) => barcode.rawValue)
-        .whereType<String>()
-        .firstOrNull;
+    String? raw;
+    for (final barcode in capture.barcodes) {
+      final value = barcode.rawValue;
+      if (value != null && value.isNotEmpty) {
+        raw = value;
+        break;
+      }
+    }
     if (raw == null) return;
     setState(() => _processing = true);
     try {
