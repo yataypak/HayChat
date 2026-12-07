@@ -32,12 +32,13 @@ def save_like(path: Path, source: Image.Image, default=(512, 512), contain=False
             pass
     fit(source, size, contain=contain).save(path, format="PNG", optimize=True)
 
-logo = svg_image("logo.svg")
+logo = svg_image("logo_app_icon.svg")
 foreground = svg_image("logo_foreground.svg")
 background = svg_image("logo_background.svg")
 monochrome = svg_image("logo_mono.svg")
 notification = svg_image("logo_notification.svg")
 wordmark = svg_image("logo_standalone.svg")
+horizontal_logo = svg_image("logo.svg")
 
 # Canonical app and brand assets.
 for name, source in [
