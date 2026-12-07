@@ -24,6 +24,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   late final Stream<List<ChatMessage>> _messageStream =
       widget.repository.watchMessages(widget.conversationId);
   bool _sending = false;
+  ChatMessage? _replyTo;
 
   @override
   void dispose() {
@@ -39,8 +40,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       await widget.repository.sendText(
         conversationId: widget.conversationId,
         text: text,
+        replyToMessageId: _replyTo?.id,
       );
       _composerController.clear();
+      if (mounted) setState(() => _replyTo = null);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -99,6 +102,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 final messages = snapshot.data!;
+                final messageById = {for (final item in messages) item.id: item};
                 if (messages.isEmpty) {
                   return const Center(child: Text('Henüz mesaj yok. İlk mesajı sen gönder.'));
                 }
@@ -109,7 +113,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   itemBuilder: (context, index) {
                     final message = messages[messages.length - 1 - index];
                     final isMine = message.senderId == 'local-user';
-                    return _MessageBubble(message: message, isMine: isMine, repository: widget.repository);
+                    final reply = message.replyToMessageId == null ? null : messageById[message.replyToMessageId];
+                    return _MessageBubble(
+                      message: message,
+                      isMine: isMine,
+                      repository: widget.repository,
+                      replyPreview: reply?.text ?? (message.replyToMessageId == null ? null : 'Yanıtlanan mesaj artık görünmüyor'),
+                      onReply: () => setState(() => _replyTo = message),
+                    );
                   },
                 );
               },
@@ -119,9 +130,30 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             top: false,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (_replyTo != null)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+                      decoration: BoxDecoration(
+                        color: colors.secondaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border(left: BorderSide(color: colors.primary, width: 3)),
+                      ),
+                      child: Row(children: [
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Yanıtlanıyor', style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold)),
+                          Text(_replyTo!.text ?? '[${_replyTo!.kind.name}]', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ])),
+                        IconButton(tooltip: 'Yanıtı iptal et', onPressed: () => setState(() => _replyTo = null), icon: const Icon(Icons.close, size: 18)),
+                      ]),
+                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
                   Expanded(
                     child: TextField(
                       key: const ValueKey('chat-message-composer'),
@@ -156,6 +188,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                           )
                         : const Icon(Icons.send_rounded),
                   ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -167,11 +201,13 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message, required this.isMine, required this.repository});
+  const _MessageBubble({required this.message, required this.isMine, required this.repository, required this.onReply, this.replyPreview});
 
   final ChatMessage message;
   final bool isMine;
   final ChatRepository repository;
+  final VoidCallback onReply;
+  final String? replyPreview;
 
   Future<void> _selectAction(BuildContext context, String action) async {
     try {
@@ -185,6 +221,8 @@ class _MessageBubble extends StatelessWidget {
         ));
         controller.dispose();
         if (updated != null && updated.trim().isNotEmpty) await repository.editText(message.id, updated);
+      } else if (action == 'reply') {
+        onReply();
       } else if (action == 'delete') {
         await repository.deleteMessageForMe(message.id);
       } else if (action.startsWith('react:')) {
@@ -210,6 +248,7 @@ class _MessageBubble extends StatelessWidget {
           const PopupMenuItem(value: 'react:😂', child: Text('😂 Gül')),
           const PopupMenuItem(value: 'react:😮', child: Text('😮 Şaşır')),
           const PopupMenuItem(value: 'react:🙏', child: Text('🙏 Teşekkür')),
+          const PopupMenuItem(value: 'reply', child: Text('Yanıtla')),
           if (isMine && message.kind == MessageKind.text) const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
           const PopupMenuItem(value: 'delete', child: Text('Benim için sil')),
         ],
@@ -231,6 +270,14 @@ class _MessageBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
+            if (message.replyToMessageId != null)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(color: colors.surface.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(7)),
+                child: Text(replyPreview ?? 'Yanıtlanan mesaj', maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+              ),
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
