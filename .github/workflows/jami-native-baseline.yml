@@ -49,6 +49,27 @@ jobs:
           sed -i 's/override fun conferenceInfosUpdated(/override fun onConferenceInfosUpdated(/' "$CALLBACK_FILE"
           grep -q 'override fun onConferenceInfosUpdated(' "$CALLBACK_FILE"
 
+      - name: Remove obsolete callback absent from the daemon API
+        shell: bash
+        run: |
+          CALLBACK_FILE="vendor/jami-client-android/jami-android/libjamiclient/src/main/kotlin/net/jami/services/DaemonService.kt"
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("vendor/jami-client-android/jami-android/libjamiclient/src/main/kotlin/net/jami/services/DaemonService.kt")
+          source = path.read_text()
+          obsolete = """        override fun conversationAdded(accountId: String, conversationId: String) {
+                      snapshotConversationCallback {
+                          mAccountService.conversationAdded(accountId, conversationId)
+                      }
+                  }
+
+          """
+          if obsolete not in source:
+              raise SystemExit("Expected obsolete conversationAdded callback block was not found")
+          path.write_text(source.replace(obsolete, "", 1))
+          PY
+          ! grep -q 'override fun conversationAdded(' "$CALLBACK_FILE"
+
       - name: Verify pinned Jami source and daemon
         shell: bash
         run: |
