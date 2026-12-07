@@ -8,8 +8,29 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('home navigation opens the settings page', (tester) async {
+  Future<void> pumpHome(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HayChatHome(
+          themeMode: ThemeMode.system,
+          onThemeChanged: (_) {},
+          onLogout: () {},
+        ),
+      ),
+    );
+  }
+
+  testWidgets('app requires authentication before showing conversations', (tester) async {
     await tester.pumpWidget(const HayChatApp());
+    await tester.pump();
+
+    expect(find.text('HayChat’e hoş geldin'), findsOneWidget);
+    expect(find.text('Giriş yap'), findsOneWidget);
+    expect(find.text('Sohbetler'), findsNothing);
+  });
+
+  testWidgets('home navigation opens the settings page', (tester) async {
+    await pumpHome(tester);
 
     expect(find.text('HayChat'), findsOneWidget);
     await tester.tap(find.text('Ayarlar'));
@@ -43,7 +64,7 @@ void main() {
   });
 
   testWidgets('chat search filters the sample conversation list', (tester) async {
-    await tester.pumpWidget(const HayChatApp());
+    await pumpHome(tester);
 
     await tester.enterText(find.byType(TextField).first, 'Ayşe');
     await tester.pumpAndSettle();
@@ -53,7 +74,7 @@ void main() {
   });
 
   testWidgets('opens a preview thread and adds a local message', (tester) async {
-    await tester.pumpWidget(const HayChatApp());
+    await pumpHome(tester);
 
     await tester.tap(find.widgetWithText(ListTile, 'Ayşe'));
     await tester.pumpAndSettle();
