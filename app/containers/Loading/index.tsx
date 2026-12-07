@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { StyleSheet, View, PixelRatio, TouchableWithoutFeedback } from 'react-native';
 import Animated, {
-	cancelAnimation,
-	Extrapolate,
-	interpolate,
-	useAnimatedStyle,
-	useSharedValue,
-	withRepeat,
-	withSequence,
-	withTiming
+  cancelAnimation,
+  Extrapolate,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming
 } from 'react-native-reanimated';
-import { Image } from 'expo-image';
 
+import HayChatMark from '~/containers/HayChatMark';
 import { useTheme } from '~/theme';
 import EventEmitter from '~/lib/methods/helpers/events';
 
@@ -20,114 +20,78 @@ export const LOADING_TEST_ID = 'loading';
 export const LOADING_BUTTON_TEST_ID = 'loading-button';
 export const LOADING_IMAGE_TEST_ID = 'loading-image';
 
-const AnimatedImage = Animated.createAnimatedComponent(Image);
-
 const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		alignItems: 'center',
-		justifyContent: 'center'
-	},
-	image: {
-		width: PixelRatio.get() * 40,
-		height: PixelRatio.get() * 40
-	}
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  mark: { width: PixelRatio.get() * 58, height: PixelRatio.get() * 44, alignItems: 'center', justifyContent: 'center' }
 });
 
-interface ILoadingEvent {
-	visible: boolean;
-	onCancel?: null | Function;
-}
+interface ILoadingEvent { visible: boolean; onCancel?: null | Function; }
 
 export const sendLoadingEvent = ({ visible, onCancel }: ILoadingEvent): void =>
-	EventEmitter.emit(LOADING_EVENT, { visible, onCancel });
+  EventEmitter.emit(LOADING_EVENT, { visible, onCancel });
 
 const Loading = (): ReactElement | null => {
-	const [visible, setVisible] = useState(false);
-	const onCancelRef = useRef<null | Function>(null);
-	const opacity = useSharedValue(0);
-	const scale = useSharedValue(1);
-	const { colors } = useTheme();
+  const [visible, setVisible] = useState(false);
+  const onCancelRef = useRef<null | Function>(null);
+  const opacity = useSharedValue(0);
+  const scale = useSharedValue(0);
+  const { colors } = useTheme();
 
-	const reset = () => {
-		cancelAnimation(scale);
-		cancelAnimation(opacity);
-		setVisible(false);
-		onCancelRef.current = null;
-	};
+  const reset = () => {
+    cancelAnimation(scale);
+    cancelAnimation(opacity);
+    setVisible(false);
+    onCancelRef.current = null;
+  };
 
-	const onEventReceived = ({ visible: _visible, onCancel: _onCancel = null }: ILoadingEvent) => {
-		if (_visible) {
-			// if it's already visible, ignore it
-			if (!visible) {
-				setVisible(_visible);
-				opacity.set(0);
-				scale.set(1);
-				opacity.set(
-					withTiming(1, {
-						// 300ms doens't work on expensive navigation animations, like jump to message
-						duration: 500
-					})
-				);
-				scale.set(withRepeat(withSequence(withTiming(0, { duration: 1000 }), withTiming(1, { duration: 1000 })), -1));
-			}
+  const onEventReceived = ({ visible: nextVisible, onCancel: nextOnCancel = null }: ILoadingEvent) => {
+    if (nextVisible) {
+      if (!visible) {
+        setVisible(true);
+        opacity.set(0);
+        scale.set(0);
+        opacity.set(withTiming(1, { duration: 220 }));
+        scale.set(withRepeat(withSequence(withTiming(1, { duration: 520 }), withTiming(0, { duration: 520 })), -1));
+      }
+      if (nextOnCancel) onCancelRef.current = nextOnCancel;
+    } else {
+      setVisible(false);
+      reset();
+    }
+  };
 
-			// allows to override the onCancel function
-			if (_onCancel) {
-				onCancelRef.current = _onCancel;
-			}
-		} else {
-			setVisible(false);
-			reset();
-		}
-	};
+  useEffect(() => {
+    const listener = EventEmitter.addEventListener(LOADING_EVENT, onEventReceived);
+    return () => EventEmitter.removeListener(LOADING_EVENT, listener);
+  }, [visible]);
 
-	useEffect(() => {
-		const listener = EventEmitter.addEventListener(LOADING_EVENT, onEventReceived);
+  const onCancelHandler = () => {
+    if (!onCancelRef.current) return;
+    onCancelRef.current();
+    setVisible(false);
+    reset();
+  };
 
-		return () => EventEmitter.removeListener(LOADING_EVENT, listener);
-	}, [visible]);
+  const animatedOpacity = useAnimatedStyle(() => ({
+    opacity: interpolate(opacity.value, [0, 1], [0, colors.backdropOpacity], Extrapolate.CLAMP)
+  }));
+  const animatedScale = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(scale.value, [0, 1], [0.94, 1.04], Extrapolate.CLAMP) }]
+  }));
 
-	const onCancelHandler = () => {
-		if (!onCancelRef.current) {
-			return;
-		}
-		onCancelRef.current();
-		setVisible(false);
-		reset();
-	};
-
-	const animatedOpacity = useAnimatedStyle(() => ({
-		opacity: interpolate(opacity.value, [0, 1], [0, colors.backdropOpacity], Extrapolate.CLAMP)
-	}));
-	const animatedScale = useAnimatedStyle(() => ({ transform: [{ scale: interpolate(scale.value, [0, 0.5, 1], [1, 1.1, 1]) }] }));
-
-	if (!visible) {
-		return null;
-	}
-	return (
-		<View style={StyleSheet.absoluteFill} testID={LOADING_TEST_ID}>
-			<TouchableWithoutFeedback onPress={() => onCancelHandler()} testID={LOADING_BUTTON_TEST_ID}>
-				<View style={styles.container}>
-					<Animated.View
-						style={[
-							{
-								...StyleSheet.absoluteFill,
-								backgroundColor: colors.backdropColor
-							},
-							animatedOpacity
-						]}
-					/>
-					<AnimatedImage
-						source={require('~/static/images/logo.png')}
-						style={[styles.image, animatedScale]}
-						testID={LOADING_IMAGE_TEST_ID}
-						contentFit='contain'
-					/>
-				</View>
-			</TouchableWithoutFeedback>
-		</View>
-	);
+  if (!visible) return null;
+  return (
+    <View style={StyleSheet.absoluteFill} testID={LOADING_TEST_ID}>
+      <TouchableWithoutFeedback onPress={onCancelHandler} testID={LOADING_BUTTON_TEST_ID}>
+        <View style={styles.container}>
+          <Animated.View style={[{ ...StyleSheet.absoluteFill, backgroundColor: colors.backdropColor }, animatedOpacity]} />
+          <Animated.View style={[styles.mark, animatedScale]} testID={LOADING_IMAGE_TEST_ID}>
+            <HayChatMark width={PixelRatio.get() * 58} height={PixelRatio.get() * 44} />
+          </Animated.View>
+        </View>
+      </TouchableWithoutFeedback>
+    </View>
+  );
 };
 
 export default Loading;
