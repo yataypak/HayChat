@@ -2885,5 +2885,6 @@
     "announcementChannelDescription": "Yalnızca yöneticiler ve yetkililer mesaj paylaşabilir. Üyeler duyuruları takip edip tepki verebilir.",
     "discussionChannelDescription": "Tüm üyeler kanalda mesajlaşabilir ve birbirleriyle etkileşim kurabilir.",
     "haychatLoginIdentifier": "E-posta, telefon veya kullanıcı adı",
-    "haychatLoginIdentifierHint": "E-posta adresinizi, telefon numaranızı veya kullanıcı adınızı girin"
+    "haychatLoginIdentifierHint": "E-posta adresinizi, telefon numaranızı veya kullanıcı adınızı girin",
+    "haychatSecureConnection": "Güvenli bağlantı"
 }
