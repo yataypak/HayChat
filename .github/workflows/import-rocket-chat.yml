@@ -1,6 +1,11 @@
 name: Import Rocket.Chat mobile base
 
 on:
+  push:
+    branches:
+      - feat/rocketchat-base-import
+    paths:
+      - .github/workflows/import-rocket-chat.yml
   workflow_dispatch:
 
 permissions:
