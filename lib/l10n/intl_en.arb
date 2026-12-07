@@ -2867,5 +2867,9 @@
                 "type": "String"
             }
         }
-    }
+    },
+    "announcementChannel": "Announcement channel",
+    "discussionChannel": "Discussion channel",
+    "announcementChannelDescription": "Only admins and moderators can post. Members can follow announcements and react.",
+    "discussionChannelDescription": "All members can post messages and interact in this channel."
 }
