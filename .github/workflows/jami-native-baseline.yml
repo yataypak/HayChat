@@ -41,6 +41,14 @@ jobs:
           git -C "$DAEMON_DIR" checkout --detach 604ed234e6e87bec93bd5c826a430385d3ab6f46
           grep -q '%template(BlobMap)' "$DAEMON_DIR/bin/jni/jni_interface.i"
 
+      - name: Align Kotlin callback name with the generated Jami JNI API
+        shell: bash
+        run: |
+          CALLBACK_FILE="vendor/jami-client-android/jami-android/libjamiclient/src/main/kotlin/net/jami/services/DaemonService.kt"
+          grep -q 'override fun conferenceInfosUpdated(' "$CALLBACK_FILE"
+          sed -i 's/override fun conferenceInfosUpdated(/override fun onConferenceInfosUpdated(/' "$CALLBACK_FILE"
+          grep -q 'override fun onConferenceInfosUpdated(' "$CALLBACK_FILE"
+
       - name: Verify pinned Jami source and daemon
         shell: bash
         run: |
