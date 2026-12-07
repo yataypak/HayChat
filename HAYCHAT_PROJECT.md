@@ -24,7 +24,9 @@
 ## Selected existing P2P software foundation: Jami
 - Adopt the existing Jami/libjami communication engine instead of inventing a new transport or deploying a Matrix homeserver.
 - Jami provides distributed peer discovery, encrypted peer connections, group conversations (swarms), file transfer, and Android/Android TV clients.
-- The preferred implementation route is to evaluate and adapt the maintained Jami Android client and its libjami/JNI layer as the native communication foundation. Keep HayChat branding and build the family-focused interface on top.
+- The official Jami Android client is now imported as the Git submodule `vendor/jami-client-android`, pinned to upstream commit `ba43c96e4ee52d3cd41153b9674c375beef23240`; its own daemon submodule is included through recursive checkout.
+- The preferred implementation route is to adapt this maintained native Android client and its libjami/JNI layer as the communication foundation. Keep HayChat branding and build the family-focused interface on top.
+- This is a source import only: the existing Flutter app still uses Matrix, no Jami runtime is wired into it yet, and no HayChat APK has been built from the Jami source. See `docs/JAMI_NATIVE_SOURCE_IMPORT.md`.
 - Do not assume the current Flutter/FluffyChat Matrix SDK can simply be switched to Jami. The Matrix login/rooms/sync path must be replaced; the Jami daemon is a separate native subsystem.
 - Do not use JAMS or any hosted account-management service for the family MVP. Do not silently fall back to a public Matrix homeserver.
 - Jami's group conversations are the starting point for family groups. HayChat announcement/discussion channel roles and family-admin controls must be implemented and tested at the UI and authorization layer; do not claim these exist natively in Jami.
