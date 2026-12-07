@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <g fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M142 158 V338 M142 248 H274 M274 158 V338"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><path d="M142 158 V338 M142 248 H274 M274 158 V338"/>
   <path d="M382 163 C351 126 315 108 270 108 C195 108 139 169 139 246 C139 323 195 384 270 384 C315 384 351 366 382 329"/>
-</g><path d="M350 357 L326 414 L390 365 Z" fill="#FFFFFF"/>
+  <path d="M350 357 L326 414 L390 365 Z" fill="#FFFFFF" stroke="none"/></g>
+    <!-- Minimal eye details in the monochrome mark. -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="6">
+    <ellipse cx="192" cy="214" rx="12" ry="15"/>
+    <ellipse cx="232" cy="214" rx="12" ry="15"/>
+  </g>
 </svg>
