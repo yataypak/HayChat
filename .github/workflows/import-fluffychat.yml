@@ -1,0 +1,166 @@
+name: Import FluffyChat as HayChat base
+
+on:
+  push:
+    branches:
+      - feat/fluffychat-base-import
+    paths:
+      - .github/workflows/import-fluffychat.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: haychat-fluffychat-base-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout HayChat import branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/fluffychat-base-import
+          fetch-depth: 0
+
+      - name: Fetch current FluffyChat source
+        run: |
+          git clone --depth 1 --branch main https://github.com/krille-chan/fluffychat.git /tmp/fluffychat
+
+      - name: Replace old prototype with upstream application
+        run: |
+          rsync -a --delete --exclude='.git' /tmp/fluffychat/ ./
+          rm -f .github/workflows/release.yaml
+          rm -f .github/workflows/main_deploy.yaml
+          rm -f .github/workflows/import-rocket-chat.yml
+
+          cat > .github/workflows/import-fluffychat.yml <<'EOF'
+          name: Import FluffyChat as HayChat base
+          on:
+            push:
+              branches:
+                - feat/fluffychat-base-import
+              paths:
+                - .github/workflows/import-fluffychat.yml
+            workflow_dispatch:
+          permissions:
+            contents: write
+          concurrency:
+            group: haychat-fluffychat-base-import
+            cancel-in-progress: false
+          jobs:
+            import:
+              runs-on: ubuntu-latest
+              timeout-minutes: 45
+              steps:
+                - name: Checkout HayChat import branch
+                  uses: actions/checkout@v4
+                  with:
+                    ref: feat/fluffychat-base-import
+                    fetch-depth: 0
+                - name: Fetch current FluffyChat source
+                  run: git clone --depth 1 --branch main https://github.com/krille-chan/fluffychat.git /tmp/fluffychat
+                - name: Replace old prototype with upstream application
+                  run: |
+                    rsync -a --delete --exclude='.git' /tmp/fluffychat/ ./
+                    rm -f .github/workflows/release.yaml
+                    rm -f .github/workflows/main_deploy.yaml
+                    rm -f .github/workflows/import-rocket-chat.yml
+                - name: Commit imported source
+                  run: |
+                    git config user.name "github-actions[bot]"
+                    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                    git add -A
+                    if git diff --cached --quiet; then exit 0; fi
+                    git commit -m "Import upstream FluffyChat application as HayChat base"
+                    git push origin HEAD:feat/fluffychat-base-import
+          EOF
+
+          cat > .github/workflows/haychat-android-apk.yml <<'EOF'
+          name: HayChat Android APK
+          on:
+            push:
+              branches: [main, feat/fluffychat-base-import]
+            pull_request:
+              branches: [main]
+            workflow_dispatch:
+          permissions:
+            contents: read
+          concurrency:
+            group: haychat-android-${{ github.ref }}
+            cancel-in-progress: true
+          jobs:
+            build:
+              runs-on: ubuntu-latest
+              timeout-minutes: 60
+              steps:
+                - uses: actions/checkout@v4
+                - uses: actions/setup-java@v4
+                  with:
+                    distribution: temurin
+                    java-version: '17'
+                - uses: subosito/flutter-action@v2
+                  with:
+                    flutter-version-file: .fvmrc
+                    cache: true
+                - uses: dtolnay/rust-toolchain@stable
+                - name: Install Flutter dependencies
+                  run: flutter pub get
+                - name: Build Android ARM64 debug APK
+                  run: flutter build apk --debug --target-platform android-arm64
+                - name: Upload installable APK
+                  uses: actions/upload-artifact@v4
+                  with:
+                    name: haychat-android-arm64-debug
+                    path: build/app/outputs/flutter-apk/app-debug.apk
+                    if-no-files-found: error
+                    retention-days: 14
+          EOF
+
+          cat > HAYCHAT_BASE.md <<'EOF'
+          # HayChat source base
+
+          HayChat is based on the upstream FluffyChat Flutter/Matrix client.
+
+          - Upstream source: https://github.com/krille-chan/fluffychat
+          - Upstream license: GNU AGPL v3 or later; preserve the license and all required notices.
+          - The app is a Matrix client. Real multi-device messaging requires a Matrix homeserver.
+          - Keep upstream protocol, encryption, media, notification, call and migration code intact unless a change is required and tested.
+          - Do not claim security guarantees beyond the upstream implementation and verified configuration.
+          EOF
+
+          cat > HAYCHAT_BRAND.md <<'EOF'
+          # HayChat brand foundation
+
+          - Product name: HayChat
+          - Turkish tagline: Özgürce konuş. Güvende kal.
+          - Primary navy: #0B1530
+          - Accent cyan: #27C2F4
+          - White: #FFFFFF
+          - Direction: soft, friendly, professional and corporate.
+          - Logo direction: HC letterform integrated with a conversation bubble.
+          - Preserve upstream attribution, license notices and security-related implementation.
+          EOF
+
+          cat > ANDROID_BUILD.md <<'EOF'
+          # HayChat Android build
+
+          The Android app uses Flutter and the upstream FluffyChat build configuration.
+          The GitHub Actions workflow builds an ARM64 debug APK for modern Android phones.
+
+          Output: build/app/outputs/flutter-apk/app-debug.apk
+
+          Release signing and store distribution must be configured separately. Never commit signing keys, Firebase credentials or server secrets.
+          EOF
+
+      - name: Commit imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Import upstream FluffyChat application as HayChat base"
+          git push origin HEAD:feat/fluffychat-base-import
