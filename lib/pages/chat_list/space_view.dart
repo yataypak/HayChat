@@ -410,12 +410,9 @@ class _SpaceViewState extends State<SpaceView> {
                             fontWeight: FontWeight.normal,
                           ),
                           floatingLabelBehavior: FloatingLabelBehavior.never,
-                          prefixIcon: IconButton(
-                            onPressed: () {},
-                            icon: Icon(
-                              Icons.search_outlined,
-                              color: theme.colorScheme.onPrimaryContainer,
-                            ),
+                          prefixIcon: Icon(
+                            Icons.search_outlined,
+                            color: theme.colorScheme.onPrimaryContainer,
                           ),
                           suffixIcon: PopupMenuButton<SpaceActions>(
                             icon: Avatar(
