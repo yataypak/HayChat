@@ -211,13 +211,19 @@ class _MessageBubble extends StatelessWidget {
                 if (isMine) ...[
                   const SizedBox(width: 4),
                   Icon(
-                    message.deliveryState == MessageDeliveryState.read
-                        ? Icons.done_all
-                        : Icons.done,
+                    switch (message.deliveryState) {
+                      MessageDeliveryState.pending => Icons.schedule,
+                      MessageDeliveryState.sent => Icons.check,
+                      MessageDeliveryState.delivered => Icons.done_all,
+                      MessageDeliveryState.read => Icons.done_all,
+                      MessageDeliveryState.failed => Icons.error_outline,
+                    },
                     size: 15,
-                    color: message.deliveryState == MessageDeliveryState.read
-                        ? colors.primary
-                        : colors.onSurfaceVariant,
+                    color: switch (message.deliveryState) {
+                      MessageDeliveryState.read => colors.primary,
+                      MessageDeliveryState.failed => colors.error,
+                      _ => colors.onSurfaceVariant,
+                    },
                   ),
                 ],
               ],
