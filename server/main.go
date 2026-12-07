@@ -59,6 +59,12 @@ func (a api) routes() http.Handler {
 	mux.Handle("/v1/auth/me", method(http.MethodGet, func(w http.ResponseWriter, r *http.Request) {
 		a.requireAuthentication(http.HandlerFunc(a.me)).ServeHTTP(w, r)
 	}))
+	mux.Handle("/v1/auth/sessions", method(http.MethodGet, func(w http.ResponseWriter, r *http.Request) {
+		a.requireAuthentication(http.HandlerFunc(a.listSessions)).ServeHTTP(w, r)
+	}))
+	mux.Handle("/v1/auth/sessions/revoke", method(http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		a.requireAuthentication(http.HandlerFunc(a.revokeSessions)).ServeHTTP(w, r)
+	}))
 	mux.HandleFunc("/v1/meta", method(http.MethodGet, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, response{OK: true, Service: "haychat-api", Version: a.version})
 	}))
