@@ -98,6 +98,15 @@ class NewGroupView extends StatelessWidget {
                 ),
               ),
             ),
+            if (controller.channelMode)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.forum_outlined),
+                  title: Text(L10n.of(context).channelDescription),
+                ),
+              ),
             const SizedBox(height: 16),
             SwitchListTile.adaptive(
               contentPadding: const EdgeInsets.symmetric(horizontal: 32),
