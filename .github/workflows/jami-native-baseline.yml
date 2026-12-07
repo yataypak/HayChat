@@ -1,0 +1,80 @@
+name: Jami native Android baseline
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - "vendor/jami-client-android"
+      - ".github/workflows/jami-native-baseline.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".gitmodules"
+      - "vendor/jami-client-android"
+      - ".github/workflows/jami-native-baseline.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jami-native-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-jami-arm64:
+    name: Build upstream Jami Android ARM64 debug baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout HayChat with all native submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Verify pinned Jami source and daemon
+        shell: bash
+        run: |
+          git submodule status --recursive
+          test -f vendor/jami-client-android/compile.sh
+          test -f vendor/jami-client-android/daemon/CMakeLists.txt
+          test -f vendor/jami-client-android/jami-android/gradlew
+
+      - name: Build the upstream Jami toolchain image
+        run: |
+          docker build \
+            --target build \
+            --tag haychat-jami-native-builder \
+            --file vendor/jami-client-android/.cqfd/docker/Dockerfile \
+            vendor/jami-client-android
+
+      - name: Compile Jami Android ARM64 debug APK
+        shell: bash
+        run: |
+          docker run --rm \
+            --env ANDROID_ABI=arm64-v8a \
+            --env BATCH_MODE=1 \
+            --volume "$GITHUB_WORKSPACE/vendor/jami-client-android:/src" \
+            --workdir /src \
+            haychat-jami-native-builder \
+            bash ./compile.sh
+
+      - name: Stage baseline APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find vendor/jami-client-android/jami-android/app/build/outputs/apk \
+            -type f -name '*.apk' ! -name '*androidTest*' -print -quit)"
+          test -n "$APK"
+          mkdir -p build/artifacts
+          cp "$APK" build/artifacts/jami-native-baseline-arm64-debug.apk
+          sha256sum build/artifacts/jami-native-baseline-arm64-debug.apk
+
+      - name: Upload Jami native baseline artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jami-native-baseline-arm64-debug
+          path: build/artifacts/jami-native-baseline-arm64-debug.apk
+          if-no-files-found: error
+          retention-days: 14
