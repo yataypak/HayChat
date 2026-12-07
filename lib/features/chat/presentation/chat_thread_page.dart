@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/demo_chat_repository.dart';
 import '../domain/chat_message.dart';
+import '../domain/chat_repository.dart';
 
 class ChatThreadPage extends StatefulWidget {
   const ChatThreadPage({
@@ -13,7 +14,7 @@ class ChatThreadPage extends StatefulWidget {
 
   final String conversationId;
   final String title;
-  final DemoChatRepository repository;
+  final ChatRepository repository;
 
   @override
   State<ChatThreadPage> createState() => _ChatThreadPageState();
@@ -62,7 +63,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           children: [
             Text(widget.title),
             Text(
-              'Önizleme sohbeti',
+              'Cihazda kayıtlı sohbet',
               style: Theme.of(context).textTheme.labelSmall,
             ),
           ],
@@ -80,7 +81,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Demo modu: mesajlar yalnızca bu uygulama oturumunda görünür; başka cihaza gönderilmez.',
+                      'Mesajlar bu cihazda şifreli saklanır. Karşı cihaza iletim, P2P bağlantısı tamamlandığında etkinleşecek.',
                       style: TextStyle(fontSize: 12),
                     ),
                   ),
@@ -108,7 +109,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final message = messages[messages.length - 1 - index];
-                    final isMine = message.senderId == 'demo-user';
+                    final isMine = message.senderId == 'local-user';
                     return _MessageBubble(message: message, isMine: isMine);
                   },
                 );
