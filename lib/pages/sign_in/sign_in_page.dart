@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/config/app_config.dart';
-import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/config/setting_keys.dart';
+import 'package:fluffychat/config/themes.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/sign_in/view_model/model/public_homeserver_data.dart';
 import 'package:fluffychat/pages/sign_in/view_model/sign_in_view_model.dart';
@@ -64,28 +64,28 @@ class SignInPage extends StatelessWidget {
                 ),
                 if (!hasPresetHomeserver)
                   TextField(
-                  readOnly:
+                    readOnly:
                       state.publicHomeservers.connectionState ==
                           ConnectionState.waiting ||
                       state.loginLoading.connectionState ==
                           ConnectionState.waiting,
-                  controller: viewModel.filterTextController,
-                  autocorrect: false,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: theme.colorScheme.secondaryContainer,
-                    border: OutlineInputBorder(
-                      borderSide: BorderSide.none,
-                      borderRadius: BorderRadius.circular(99),
+                    controller: viewModel.filterTextController,
+                    autocorrect: false,
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: theme.colorScheme.secondaryContainer,
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide.none,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      errorText: state.publicHomeservers.error?.toLocalizedString(
+                        context,
+                      ),
+                      prefixIcon: const Icon(Icons.search_outlined),
+                      hintText: L10n.of(context).searchOrEnterHomeserverAddress,
                     ),
-                    errorText: state.publicHomeservers.error?.toLocalizedString(
-                      context,
-                    ),
-                    prefixIcon: const Icon(Icons.search_outlined),
-                    hintText: L10n.of(context).searchOrEnterHomeserverAddress,
                   ),
-                ),
                 if (state.publicHomeservers.connectionState ==
                     ConnectionState.done)
                   Expanded(
@@ -99,7 +99,7 @@ class SignInPage extends StatelessWidget {
                           ? ListTile(
                               leading: const Icon(Icons.verified_user_outlined),
                               title: Text(AppSettings.applicationName.value),
-                              subtitle: const Text('Güvenli bağlantı'),
+                              subtitle: Text(L10n.of(context).haychatSecureConnection),
                             )
                           : RadioGroup<PublicHomeserverData>(
                         groupValue: state.selectedHomeserver,
