@@ -18,5 +18,3 @@ CREATE UNIQUE INDEX accounts_username_lower_unique_idx
     ON accounts (lower(username));
 
 ALTER TABLE accounts
-    ADD CONSTRAINT accounts_phone_e164_check
-    CHECK (phone_e164 IS NULL OR phone_e164 ~ '^\+[1-9][0-9]{7,14}$');
