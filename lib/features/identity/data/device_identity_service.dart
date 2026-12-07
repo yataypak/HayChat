@@ -144,3 +144,140 @@ class DeviceIdentityService {
     return DeviceInvitationCodec.create(pair);
   }
 }
+
+
+class VerifiedWebRtcSignal {
+  const VerifiedWebRtcSignal({
+    required this.deviceId,
+    required this.publicKey,
+    required this.role,
+    required this.sdp,
+  });
+
+  final String deviceId;
+  final String publicKey;
+  final String role;
+  final String sdp;
+}
+
+/// Signs manual WebRTC signaling with the device's Ed25519 identity.
+/// Verification also requires the fingerprint obtained from a separately
+/// verified QR invitation; a valid signature alone does not establish trust.
+class SignedWebRtcSignalCodec {
+  SignedWebRtcSignalCodec._();
+
+  static const _protocol = 'haychat-webrtc-signal';
+  static const _version = 1;
+  static final _signer = Ed25519();
+
+  static Future<String> create({
+    required SimpleKeyPair keyPair,
+    required String role,
+    required String sdp,
+  }) async {
+    if ((role != 'offer' && role != 'answer') ||
+        sdp.isEmpty ||
+        sdp.length > 65536) {
+      throw const FormatException('Invalid WebRTC signaling data');
+    }
+    final publicKey = await keyPair.extractPublicKey();
+    final digest = await Sha256().hash(publicKey.bytes);
+    final deviceId = base64UrlEncode(digest.bytes.take(16).toList());
+    final nonce = base64UrlEncode(
+      List<int>.generate(18, (_) => Random.secure().nextInt(256)),
+    );
+    final payload = <String, Object>{
+      'protocol': _protocol,
+      'version': _version,
+      'role': role,
+      'deviceId': deviceId,
+      'publicKey': base64Encode(publicKey.bytes),
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+      'nonce': nonce,
+      'sdp': sdp,
+    };
+    final signature = await _signer.sign(
+      utf8.encode(jsonEncode(payload)),
+      keyPair: keyPair,
+    );
+    return jsonEncode({
+      'payload': payload,
+      'signature': base64Encode(signature.bytes),
+    });
+  }
+
+  static Future<VerifiedWebRtcSignal> verify(
+    String encoded, {
+    required String expectedDeviceId,
+    required String expectedRole,
+  }) async {
+    try {
+      if (encoded.length > 100000 ||
+          (expectedRole != 'offer' && expectedRole != 'answer') ||
+          expectedDeviceId.isEmpty) {
+        throw const FormatException('Invalid WebRTC signaling data');
+      }
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map<String, dynamic> ||
+          decoded['payload'] is! Map ||
+          decoded['signature'] is! String) {
+        throw const FormatException('Invalid WebRTC signaling envelope');
+      }
+      final payload = Map<String, dynamic>.from(decoded['payload'] as Map);
+      if (payload['protocol'] != _protocol ||
+          payload['version'] != _version ||
+          payload['role'] != expectedRole ||
+          payload['sdp'] is! String ||
+          (payload['sdp'] as String).isEmpty ||
+          (payload['sdp'] as String).length > 65536) {
+        throw const FormatException('Unsupported or invalid signaling payload');
+      }
+      final publicBytes = base64Decode(_readString(payload, 'publicKey'));
+      final publicKey = SimplePublicKey(
+        publicBytes,
+        type: KeyPairType.ed25519,
+      );
+      final digest = await Sha256().hash(publicBytes);
+      final actualDeviceId =
+          base64UrlEncode(digest.bytes.take(16).toList());
+      if (actualDeviceId != expectedDeviceId ||
+          _readString(payload, 'deviceId') != actualDeviceId) {
+        throw const FormatException('Remote device fingerprint mismatch');
+      }
+      final createdAt = DateTime.parse(_readString(payload, 'createdAt')).toUtc();
+      final age = DateTime.now().toUtc().difference(createdAt);
+      if (age > const Duration(minutes: 10) ||
+          age < const Duration(minutes: -2)) {
+        throw const FormatException('WebRTC signaling has expired');
+      }
+      _readString(payload, 'nonce');
+      final signature = Signature(
+        base64Decode(decoded['signature'] as String),
+        publicKey: publicKey,
+      );
+      final valid = await _signer.verify(
+        utf8.encode(jsonEncode(payload)),
+        signature: signature,
+      );
+      if (!valid) throw const FormatException('Invalid signaling signature');
+      return VerifiedWebRtcSignal(
+        deviceId: actualDeviceId,
+        publicKey: base64Encode(publicBytes),
+        role: expectedRole,
+        sdp: payload['sdp'] as String,
+      );
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw const FormatException('Malformed or invalid WebRTC signaling');
+    }
+  }
+
+  static String _readString(Map<String, dynamic> map, String key) {
+    final value = map[key];
+    if (value is! String || value.isEmpty) {
+      throw const FormatException('Missing signaling field');
+    }
+    return value;
+  }
+}
