@@ -2,16 +2,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
  <rect width="512" height="512" rx="112" fill="#061633"/>
  <g stroke-linecap="round" stroke-linejoin="round">
-  <!-- White H, with the right stem intentionally tucked behind the C -->
-  <path d="M112 164 V340 M112 252 H258 M258 164 V340" fill="none" stroke="#FFFFFF" stroke-width="54"/>
-  <!-- Cyan C/chat bubble, open to the right -->
-  <path d="M394 170 C374 145 344 132 309 132 C244 132 203 179 203 249 C203 317 245 365 309 365 C344 365 374 352 394 328"
-        fill="none" stroke="#27C2F4" stroke-width="48"/>
+  <path d="M112 164 V340 M112 252 H224 M224 164 V340" fill="none" stroke="#FFFFFF" stroke-width="54"/>
+  <path d="M394 170 C374 145 344 132 309 132 C244 132 203 179 203 249 C203 317 245 365 309 365 C344 365 374 352 394 328" fill="none" stroke="#27C2F4" stroke-width="48"/>
   <path d="M286 351 L270 420 L337 365" fill="#27C2F4" stroke="none"/>
-  <!-- Two small white oval eyes sit inside the C's dark opening -->
-  <ellipse cx="286" cy="248" rx="15" ry="22" fill="#FFFFFF" stroke="none"/>
-  <ellipse cx="340" cy="248" rx="15" ry="22" fill="#FFFFFF" stroke="none"/>
-  <!-- The two short cyan signal strokes above the C -->
+  <ellipse cx="290" cy="248" rx="15" ry="22" fill="#FFFFFF" stroke="none"/>
+  <ellipse cx="350" cy="248" rx="15" ry="22" fill="#FFFFFF" stroke="none"/>
   <path d="M377 91 L390 56 M415 111 L441 82" fill="none" stroke="#27C2F4" stroke-width="15"/>
-</g>
+ </g>
 </svg>
