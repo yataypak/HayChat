@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>$(PRODUCT_NAME)</string>
+	<string>HayChat</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -30,7 +30,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>rocketchat</string>
+			<string>haychat</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>rocketchat</string>
@@ -61,13 +61,13 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>$(PRODUCT_NAME) uses your camera for video calls and to take photos to share with other users</string>
+	<string>HayChat uses your camera for video calls and to take photos to share with other users</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Unlock the app with FaceID</string>
+	<string>Unlock HayChat with FaceID</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>$(PRODUCT_NAME) uses your microphone to make voice calls and record audio messages</string>
+	<string>HayChat uses your microphone to make voice calls and record audio messages</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Give $(PRODUCT_NAME) permission to save photos</string>
+	<string>Give HayChat permission to save photos</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Upload photos to share with other users or to change your avatar</string>
 	<key>NSUserActivityTypes</key>
