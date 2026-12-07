@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 530">
- <rect width="860" height="530" fill="#00102B"/>
- <path d="M196 562 V310 Q196 294 211 284 L270 246 V365 H437 V310 Q437 294 452 284 L513 248 V512 L437 562 V434 H270 V512 Z" fill="#FFFFFF"/>
- <path d="M826 349 C800 287 737 248 663 248 C562 248 483 315 483 408 C483 489 524 539 595 551 L581 614 L665 551 C751 551 802 514 826 461 H748 C728 481 698 493 664 493 C596 493 550 458 550 408 C550 358 597 313 664 313 C700 313 729 327 749 349 Z" fill="#00BFEF" fill-rule="evenodd"/>
- <g fill="#FFFFFF"><circle cx="615" cy="408" r="19"/><circle cx="676" cy="408" r="19"/><circle cx="738" cy="408" r="19"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 700" role="img" aria-label="HayChat logo">
+ <rect width="860" height="700" fill="#00102B"/>
+ <g transform="translate(80 0) scale(.7)">
+  <path d="M196 562 V310 Q196 294 211 284 L270 246 V365 H437 V310 Q437 294 452 284 L513 248 V512 L437 562 V434 H270 V512 Z" fill="#FFFFFF"/>
+  <path d="M826 349 C800 287 737 248 663 248 C562 248 483 315 483 408 C483 489 524 539 595 551 L581 614 L665 551 C751 551 802 514 826 461 H748 C728 481 698 493 664 493 C596 493 550 458 550 408 C550 358 597 313 664 313 C700 313 729 327 749 349 Z" fill="#00BFEF" fill-rule="evenodd"/>
+  <g fill="#FFFFFF"><circle cx="615" cy="408" r="19"/><circle cx="676" cy="408" r="19"/><circle cx="738" cy="408" r="19"/></g>
+ </g>
  <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="132" letter-spacing="-3">
-  <text x="25" y="508" fill="#FFFFFF">HAY</text><text x="386" y="508" fill="#00BFEF">CHAT</text>
+  <text x="110" y="650" fill="#FFFFFF">HAY</text><text x="430" y="650" fill="#00BFEF">CHAT</text>
  </g>
 </svg>
