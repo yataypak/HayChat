@@ -191,7 +191,10 @@ abstract class AppRoutes {
               pageBuilder: (context, state) => defaultPageBuilder(
                 context,
                 state,
-                NewGroup(spaceId: state.uri.queryParameters['space_id']),
+                NewGroup(
+                  spaceId: state.uri.queryParameters['space_id'],
+                  channelMode: state.uri.queryParameters['channel'] == 'true',
+                ),
               ),
               redirect: loggedOutRedirect,
             ),
