@@ -90,6 +90,8 @@ class _SpaceViewState extends State<SpaceView> {
     final room = matrix.client.getRoomById(widget.spaceId);
     if (room == null) return;
 
+    if (_isLoading || !mounted) return;
+
     final cacheKey = 'spaces_history_cache${room.id}';
     List<String>? cachedChildren;
     if (_discoveredChildren.isEmpty) {
@@ -127,8 +129,17 @@ class _SpaceViewState extends State<SpaceView> {
         if (hierarchy.nextBatch == null) {
           _noMoreRooms = true;
         }
+        // Space hierarchy pagination can repeat rooms across pages or
+        // incremental syncs. Keep one visible entry per room ID.
+        final knownRoomIds = _discoveredChildren
+            .map((child) => child.roomId)
+            .toSet();
         _discoveredChildren.addAll(
-          hierarchy.rooms.where((room) => room.roomId != widget.spaceId),
+          hierarchy.rooms.where(
+            (child) =>
+                child.roomId != widget.spaceId &&
+                knownRoomIds.add(child.roomId),
+          ),
         );
         _isLoading = false;
       });
