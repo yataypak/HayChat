@@ -144,6 +144,64 @@ class DeviceIdentityService {
     return DeviceInvitationCodec.create(pair);
   }
 
+  static const _trustedDevicesKey = 'haychat.identity.trusted_devices.v1';
+
+  Future<List<TrustedDeviceIdentity>> getTrustedDevices() async {
+    final encoded = await _storage.read(key: _trustedDevicesKey);
+    if (encoded == null || encoded.isEmpty) {
+      return const <TrustedDeviceIdentity>[];
+    }
+    final decoded = jsonDecode(encoded);
+    if (decoded is! List) {
+      throw const FormatException('Invalid trusted device store');
+    }
+    return List<TrustedDeviceIdentity>.unmodifiable(
+      decoded.map((item) => TrustedDeviceIdentity.fromJson(
+        Map<String, Object?>.from(item as Map),
+      )),
+    );
+  }
+
+  Future<void> trustDevice(VerifiedDeviceInvitation invitation) async {
+    final publicBytes = base64Decode(invitation.publicKey);
+    final digest = await Sha256().hash(publicBytes);
+    final calculatedId = base64UrlEncode(digest.bytes.take(16).toList());
+    if (calculatedId != invitation.deviceId) {
+      throw const FormatException('Trusted device fingerprint mismatch');
+    }
+    final devices = (await getTrustedDevices()).toList();
+    final existingIndex = devices.indexWhere(
+      (item) => item.deviceId == invitation.deviceId,
+    );
+    final record = TrustedDeviceIdentity(
+      deviceId: invitation.deviceId,
+      publicKey: invitation.publicKey,
+      trustedAt: DateTime.now().toUtc(),
+    );
+    if (existingIndex >= 0) {
+      if (devices[existingIndex].publicKey != invitation.publicKey) {
+        throw const FormatException('Device identity key changed');
+      }
+      devices[existingIndex] = record;
+    } else {
+      devices.add(record);
+    }
+    await _storage.write(
+      key: _trustedDevicesKey,
+      value: jsonEncode(devices.map((item) => item.toJson()).toList()),
+    );
+  }
+
+  Future<void> revokeTrustedDevice(String deviceId) async {
+    final devices = (await getTrustedDevices())
+        .where((item) => item.deviceId != deviceId)
+        .toList();
+    await _storage.write(
+      key: _trustedDevicesKey,
+      value: jsonEncode(devices.map((item) => item.toJson()).toList()),
+    );
+  }
+
   Future<String> createSignedWebRtcSignal({
     required String role,
     required String sdp,
@@ -291,5 +349,40 @@ class SignedWebRtcSignalCodec {
       throw const FormatException('Missing signaling field');
     }
     return value;
+  }
+}
+
+
+class TrustedDeviceIdentity {
+  const TrustedDeviceIdentity({
+    required this.deviceId,
+    required this.publicKey,
+    required this.trustedAt,
+  });
+
+  final String deviceId;
+  final String publicKey;
+  final DateTime trustedAt;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'publicKey': publicKey,
+    'trustedAt': trustedAt.toUtc().toIso8601String(),
+  };
+
+  factory TrustedDeviceIdentity.fromJson(Map<String, Object?> json) {
+    final deviceId = json['deviceId'];
+    final publicKey = json['publicKey'];
+    final trustedAt = json['trustedAt'];
+    if (deviceId is! String || deviceId.isEmpty ||
+        publicKey is! String || publicKey.isEmpty ||
+        trustedAt is! String) {
+      throw const FormatException('Invalid trusted device record');
+    }
+    return TrustedDeviceIdentity(
+      deviceId: deviceId,
+      publicKey: publicKey,
+      trustedAt: DateTime.parse(trustedAt).toUtc(),
+    );
   }
 }
