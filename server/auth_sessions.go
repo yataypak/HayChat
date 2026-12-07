@@ -10,9 +10,15 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
+type deviceSession struct {
+	SessionID  string     `json:"session_id"`
+	DeviceID   string     `json:"device_id"`
+	DeviceName string     `json:"device_name"`
+	Platform   string     `json:"platform"`
+	CreatedAt  time.Time  `json:"created_at"`
 	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
-	ExpiresAt  time.Time `json:"expires_at"`
-	Current    bool      `json:"current"`
+	ExpiresAt  time.Time  `json:"expires_at"`
+	Current    bool       `json:"current"`
 }
 
 type sessionsResponse struct {
