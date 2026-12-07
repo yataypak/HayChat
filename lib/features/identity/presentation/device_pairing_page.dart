@@ -124,7 +124,7 @@ class _DevicePairingPageState extends State<DevicePairingPage> {
                 Expanded(
                   child: MobileScanner(
                     onDetect: _onDetect,
-                    errorBuilder: (context, error) => Center(
+                    errorBuilder: (context, error, child) => Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text('Kamera açılamadı: ${error.errorCode}'),
