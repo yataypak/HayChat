@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <g stroke-linecap="round" stroke-linejoin="round">
-  <!-- H is the central structure; the C wraps around it as one speech mark. -->
-  <path d="M142 158 V338 M142 248 H274 M274 158 V338" fill="none" stroke="#FFFFFF" stroke-width="34"/>
+  <g stroke-linecap="round" stroke-linejoin="round"><path d="M142 158 V338 M142 248 H274 M274 158 V338" fill="none" stroke="#FFFFFF" stroke-width="34"/>
   <path d="M382 163 C351 126 315 108 270 108 C195 108 139 169 139 246 C139 323 195 384 270 384 C315 384 351 366 382 329" fill="none" stroke="#27C2F4" stroke-width="34"/>
-  <path d="M350 357 L326 414 L390 365" fill="#27C2F4" stroke="none"/>
-</g>
+  <path d="M350 357 L326 414 L390 365" fill="#27C2F4" stroke="none"/>  <!-- Two restrained geometric eyes, part of the HC mark. -->
+  <g>
+    <ellipse cx="192" cy="214" rx="12" ry="15" fill="#FFFFFF"/>
+    <ellipse cx="232" cy="214" rx="12" ry="15" fill="#FFFFFF"/>
+    <circle cx="195" cy="215" r="5" fill="#0B1530"/>
+    <circle cx="235" cy="215" r="5" fill="#0B1530"/>
+  </g></g>
 </svg>
