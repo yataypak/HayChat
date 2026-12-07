@@ -52,6 +52,9 @@ func TestAuthenticationAndDeviceEndpointsRequireConfiguration(t *testing.T) {
 		{http.MethodPost,"/v1/auth/logout",`{}`},
 		{http.MethodGet,"/v1/devices",""},
 		{http.MethodDelete,"/v1/devices/00000000-0000-4000-8000-000000000001",""},
+		{http.MethodGet,"/v1/conversations",""},
+		{http.MethodGet,"/v1/conversations/00000000-0000-4000-8000-000000000001/messages",""},
+		{http.MethodPost,"/v1/conversations/00000000-0000-4000-8000-000000000001/messages",`{}`},
 	}
 	for _,tc:=range requests{
 		rec:=httptest.NewRecorder()
