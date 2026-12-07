@@ -61,12 +61,13 @@ android {
 
     defaultConfig {
         applicationId = "chat.fluffy.fluffychat"
-        minSdk = flutter.minSdkVersion
+        // Jami's supported Android baseline is API 26 (Android 8.0).
+        // Keep the app minimum aligned with the selected native engine.
+        minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        // ABI selection is controlled by Flutter's --split-per-abi build flag.
-        // Do not set ndk.abiFilters here: Gradle rejects it together with splits. 
+        // The universal APK packages all Flutter-supported Android ABIs together.
     }
 
     buildTypes {

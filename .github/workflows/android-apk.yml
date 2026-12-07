@@ -1,8 +1,8 @@
-name: HayChat Phone & Tablet APK
+name: HayChat Universal Android APK
 
 on:
   push:
-    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base]
+    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build HayChat for Android phones and tablets
+    name: Build one universal HayChat APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -57,17 +57,15 @@ jobs:
       - name: Run channel permission regression tests
         run: flutter test test/channel_permissions_test.dart
 
-      # Phone/tablet builds only: split ARM architectures to avoid a large
-      # universal APK that bundles both CPU architectures together.
-      - name: Build optimized ARM phone and tablet APKs
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+      # Build a single APK containing all Flutter-supported Android ABIs.
+      # This is the required universal package; it is larger than split APKs.
+      - name: Build one universal Android APK
+        run: flutter build apk --release
 
-      - name: Upload phone and tablet APKs
+      - name: Upload universal Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: haychat-android-phone-tablet-release
-          path: |
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
-            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          name: haychat-universal-android-api26-release
+          path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
