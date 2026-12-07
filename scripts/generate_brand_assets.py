@@ -7,7 +7,7 @@ from PIL import Image, ImageOps, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 VECTORS = ROOT / "assets/logo/vector"
-NAVY = (11, 21, 48, 255)
+NAVY = (0, 16, 43, 255)
 
 def svg_image(name: str) -> Image.Image:
     raw = cairosvg.svg2png(url=str(VECTORS / name))
