@@ -191,7 +191,7 @@ func (a api) sendEncryptedMessage(w http.ResponseWriter, r *http.Request, claims
 		return
 	}
 	switch req.MessageType {
-	case "text", "image", "video", "audio", "file", "location", "system":
+	case "text", "image", "video", "audio", "file", "location":
 	default:
 		writeJSON(w, http.StatusBadRequest, response{OK: false, Error: "invalid_message_type"})
 		return
@@ -234,6 +234,15 @@ func (a api) sendEncryptedMessage(w http.ResponseWriter, r *http.Request, claims
 	if err != nil || !member {
 		writeJSON(w, http.StatusNotFound, response{OK: false, Error: "conversation_not_found"})
 		return
+	}
+	if req.ReplyToMessageID != nil {
+		var replyExists bool
+		if err := tx.QueryRow(ctx, `
+			SELECT EXISTS(SELECT 1 FROM messages WHERE id=$1 AND conversation_id=$2)
+		`, *req.ReplyToMessageID, conversationID).Scan(&replyExists); err != nil || !replyExists {
+			writeJSON(w, http.StatusBadRequest, response{OK: false, Error: "invalid_reply_id"})
+			return
+		}
 	}
 	var createdAt time.Time
 	err = tx.QueryRow(ctx, `
