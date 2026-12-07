@@ -1,0 +1,33 @@
+name: Regenerate HayChat brand assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/logo/vector/*.svg"
+      - "scripts/generate_brand_assets.py"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install rasterization tools
+        run: pip install cairosvg pillow
+      - name: Generate PNG and launcher assets
+        run: python scripts/generate_brand_assets.py
+      - name: Commit generated assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/logo android/app/src/main/res ios/Runner/Assets.xcassets macos/Runner/Assets.xcassets web windows/runner/resources
+          if ! git diff --cached --quiet; then
+            git commit -m "Regenerate HayChat icons from corrected flat logo"
+            git push
+          fi
