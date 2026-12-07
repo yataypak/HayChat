@@ -190,6 +190,18 @@ class DemoChatRepository implements ChatRepository {
     _publishConversations();
   }
 
+  @override
+  Future<void> editText(String messageId, String newText) async =>
+      throw UnsupportedError('Preview repository is read-only for edits');
+
+  @override
+  Future<void> deleteMessageForMe(String messageId) async =>
+      throw UnsupportedError('Preview repository does not support deletion');
+
+  @override
+  Future<void> toggleReaction(String messageId, String emoji, String userId) async =>
+      throw UnsupportedError('Preview repository does not support reactions');
+
   Future<void> dispose() async {
     await _conversationController.close();
     for (final controller in _messageControllers.values) {
