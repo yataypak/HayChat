@@ -33,6 +33,14 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Align daemon JNI bindings with the Android client API
+        shell: bash
+        run: |
+          DAEMON_DIR="vendor/jami-client-android/daemon"
+          git -C "$DAEMON_DIR" fetch https://github.com/savoirfairelinux/jami-daemon.git 604ed234e6e87bec93bd5c826a430385d3ab6f46
+          git -C "$DAEMON_DIR" checkout --detach 604ed234e6e87bec93bd5c826a430385d3ab6f46
+          grep -q '%template(BlobMap)' "$DAEMON_DIR/bin/jni/jni_interface.i"
+
       - name: Verify pinned Jami source and daemon
         shell: bash
         run: |
