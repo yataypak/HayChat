@@ -238,30 +238,47 @@ class EncryptedChatRepository implements ChatRepository {
 
   Future<void> restoreSnapshot(HayChatBackupDocument document) async {
     await _ensureLoaded();
+
+    // Re-encode/decode to run the same strict validation used for imported files,
+    // even when a caller constructs a document directly in memory.
+    final validated = HayChatBackupDocument.decode(document.encode());
     final nextConversations = <String, Conversation>{};
-    for (final item in document.conversations) {
-      if (nextConversations.containsKey(item.id)) {
-        throw const FormatException('Duplicate conversation in backup');
-      }
+    for (final item in validated.conversations) {
       nextConversations[item.id] = item;
     }
     final nextMessages = <String, List<ChatMessage>>{};
-    for (final message in document.messages) {
-      if (!nextConversations.containsKey(message.conversationId)) {
-        throw const FormatException('Backup contains an orphan message');
-      }
+    for (final message in validated.messages) {
       nextMessages.putIfAbsent(message.conversationId, () => []).add(message);
     }
     for (final items in nextMessages.values) {
       items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
     }
+
+    // Keep an in-memory rollback copy until the encrypted vault's atomic write
+    // succeeds. A failed write must not leave the live repository half-restored.
+    final previousConversations = Map<String, Conversation>.from(_conversations);
+    final previousMessages = <String, List<ChatMessage>>{
+      for (final entry in _messages.entries)
+        entry.key: List<ChatMessage>.from(entry.value),
+    };
     _conversations
       ..clear()
       ..addAll(nextConversations);
     _messages
       ..clear()
       ..addAll(nextMessages);
-    await _persist();
+    try {
+      await _persist();
+    } catch (_) {
+      _conversations
+        ..clear()
+        ..addAll(previousConversations);
+      _messages
+        ..clear()
+        ..addAll(previousMessages);
+      rethrow;
+    }
+
     for (final entry in _messageChanges.entries) {
       entry.value.add(await getMessages(entry.key));
     }
