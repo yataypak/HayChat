@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/demo_chat_repository.dart';
 import '../domain/chat_message.dart';
 import '../domain/chat_repository.dart';
 
