@@ -2879,5 +2879,9 @@
                 "type": "String"
             }
         }
-    }
+    },
+    "announcementChannel": "Duyuru kanalı",
+    "discussionChannel": "Sohbet kanalı",
+    "announcementChannelDescription": "Yalnızca yöneticiler ve yetkililer mesaj paylaşabilir. Üyeler duyuruları takip edip tepki verebilir.",
+    "discussionChannelDescription": "Tüm üyeler kanalda mesajlaşabilir ve birbirleriyle etkileşim kurabilir."
 }
