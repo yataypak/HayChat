@@ -153,6 +153,12 @@ class _SpaceViewState extends State<SpaceView> {
     }
   }
 
+  Future<void> _refreshHierarchy() async {
+    _nextBatch = null;
+    _noMoreRooms = false;
+    await _loadHierarchy();
+  }
+
   Future<void> _joinChildRoom(SpaceRoomsChunk$2 item) async {
     final client = Matrix.of(context).client;
     final space = client.getRoomById(widget.spaceId);
@@ -338,7 +344,7 @@ class _SpaceViewState extends State<SpaceView> {
         );
         if (result.isError) return;
         if (!mounted) return;
-        _nextBatch = null;
+        await _refreshHierarchy();
         return;
       case SpaceChildAction.mute:
         await showFutureLoadingDialog(
