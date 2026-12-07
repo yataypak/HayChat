@@ -16,7 +16,8 @@ Backups are designed to be portable and user-controlled: local encrypted archive
 - Responsive Flutter navigation and local prototype chat UI.
 - Chat domain models and an in-memory preview repository; preview messages are not delivered to another device.
 - Existing Go/PostgreSQL backend foundations and Oracle deployment preparation are experimental/optional and are not prerequisites for the P2P core.
-- Direct peer-to-peer transport, production E2EE, persistent encrypted storage, peer discovery, calls and reliable background notifications are **not yet implemented**.
+- A versioned encrypted-backup envelope primitive is implemented using AES-256-GCM with password-derived keys; automated tests have been added. It is not yet connected to app data or file export/import.
+- Direct peer-to-peer transport, production E2EE, encrypted persistent message storage, peer discovery, calls and reliable background notifications are **not yet implemented**.
 - Cloud backup adapters and the production restore flow are **not yet implemented**.
 
 ## Open-source license
