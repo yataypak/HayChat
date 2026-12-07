@@ -39,6 +39,50 @@ void main() {
     expect(restored.settings['theme'], 'dark');
   });
 
+  test('rejects duplicate conversation and message identifiers', () {
+    final time = DateTime.utc(2026, 12, 7);
+    final message = ChatMessage(
+      id: 'm1', conversationId: 'c1', senderId: 'u1',
+      kind: MessageKind.text, text: 'Hello', createdAt: time,
+      deliveryState: MessageDeliveryState.pending,
+    );
+    final conversation = Conversation(
+      id: 'c1', kind: ConversationKind.direct, title: 'Test',
+      memberIds: const ['u1'], updatedAt: time,
+    );
+    expect(
+      () => HayChatBackupDocument(
+        exportedAt: time,
+        conversations: [conversation, conversation],
+        messages: [message],
+      ).encode(),
+      throwsFormatException,
+    );
+    expect(
+      () => HayChatBackupDocument(
+        exportedAt: time,
+        conversations: [conversation],
+        messages: [message, message],
+      ).encode(),
+      throwsFormatException,
+    );
+  });
+
+  test('rejects messages that reference a missing conversation', () {
+    final time = DateTime.utc(2026, 12, 7);
+    final message = ChatMessage(
+      id: 'm1', conversationId: 'missing', senderId: 'u1',
+      kind: MessageKind.text, text: 'Hello', createdAt: time,
+      deliveryState: MessageDeliveryState.pending,
+    );
+    expect(
+      () => HayChatBackupDocument(
+        exportedAt: time, conversations: const [], messages: [message],
+      ).encode(),
+      throwsFormatException,
+    );
+  });
+
   test('rejects unsupported payload version', () {
     final payload = utf8.encode(jsonEncode({
       'format': 'haychat-backup-payload',
