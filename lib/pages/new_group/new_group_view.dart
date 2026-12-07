@@ -30,7 +30,9 @@ class NewGroupView extends StatelessWidget {
           ),
         ),
         title: Text(
-          controller.createGroupType == CreateGroupType.space
+          controller.channelMode
+              ? L10n.of(context).createChannel
+              : controller.createGroupType == CreateGroupType.space
               ? L10n.of(context).newSpace
               : L10n.of(context).createGroup,
         ),
@@ -39,7 +41,8 @@ class NewGroupView extends StatelessWidget {
         child: Column(
           mainAxisSize: .min,
           children: <Widget>[
-            Padding(
+            if (!controller.channelMode)
+              Padding(
               padding: const EdgeInsets.all(16.0),
               child: SegmentedButton<CreateGroupType>(
                 selected: {controller.createGroupType},
@@ -84,8 +87,12 @@ class NewGroupView extends StatelessWidget {
                 autocorrect: false,
                 readOnly: controller.loading,
                 decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.people_outlined),
-                  labelText: controller.createGroupType == CreateGroupType.space
+                  prefixIcon: Icon(
+                    controller.channelMode ? Icons.tag : Icons.people_outlined,
+                  ),
+                  labelText: controller.channelMode
+                      ? L10n.of(context).channelName
+                      : controller.createGroupType == CreateGroupType.space
                       ? L10n.of(context).spaceName
                       : L10n.of(context).groupName,
                 ),
@@ -168,7 +175,9 @@ class NewGroupView extends StatelessWidget {
                   child: controller.loading
                       ? const LinearProgressIndicator()
                       : Text(
-                          controller.createGroupType == CreateGroupType.space
+                          controller.channelMode
+                              ? L10n.of(context).createChannelAndInviteUsers
+                              : controller.createGroupType == CreateGroupType.space
                               ? L10n.of(context).createNewSpace
                               : L10n.of(context).createGroupAndInviteUsers,
                         ),
