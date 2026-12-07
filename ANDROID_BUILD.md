@@ -11,3 +11,5 @@ cd android
 ```
 
 The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+CI now provisions pnpm before Node's pnpm cache setup, then builds the Android debug variant.
