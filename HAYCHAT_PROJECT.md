@@ -24,3 +24,8 @@ A closed federation is not achieved by a client setting alone. The production Ha
 
 ## Licensing
 The restored FluffyChat-derived client is licensed AGPL-3.0-or-later. Keep required notices and comply with the license when modifying, distributing, or offering the software as a network service. This is free software, not a permissive proprietary license.
+
+
+## Build validation
+- The Android CI workflow is configured to run on pushes to `main` and the recovery branch.
+- Treat the current APK as a development build until the release signing and production homeserver are configured.
