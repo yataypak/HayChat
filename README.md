@@ -2,11 +2,14 @@
 
 HayChat is an Android-first Flutter messaging application with a Turkish-first interface. The product direction is **P2P-first and offline-first**: direct encrypted device-to-device messaging is the preferred path, while discovery, NAT traversal, relay, push and backup services remain optional helpers.
 
-## Architecture decision
+## Architecture and product requirements
 
-See [docs/P2P_FIRST_ARCHITECTURE.md](docs/P2P_FIRST_ARCHITECTURE.md) for the accepted target architecture, its honest infrastructure limitations, security model, migration plan and acceptance criteria.
+- [P2P-first architecture](docs/P2P_FIRST_ARCHITECTURE.md): direct communication, honest infrastructure limits, security, Android lifecycle and migration plan.
+- [Privacy, backup and UX specification](docs/PRODUCT_PRIVACY_BACKUP_UX_SPEC.md): user-controlled encrypted backups, cloud/local provider choices, privacy baseline, messaging, channels, communities and experience requirements.
 
 The design does not claim that a global messenger can guarantee username discovery, delivery while all recipient devices are offline, and instant Android background notifications with literally zero infrastructure. Core direct chats should work without the HayChat Go server or PostgreSQL when peers can establish a direct connection. Optional relays/mailboxes may carry ciphertext only and must be clearly identified.
+
+Backups are designed to be portable and user-controlled: local encrypted archive, Google Drive, OneDrive, Dropbox, WebDAV/Nextcloud and future adapters. These are product targets, not claims that every connector is already implemented. Local encrypted export/import comes first; cloud integrations are added after provider OAuth, security and restore tests.
 
 ## Current repository state
 
@@ -14,6 +17,7 @@ The design does not claim that a global messenger can guarantee username discove
 - Chat domain models and an in-memory preview repository; preview messages are not delivered to another device.
 - Existing Go/PostgreSQL backend foundations and Oracle deployment preparation are experimental/optional and are not prerequisites for the P2P core.
 - Direct peer-to-peer transport, production E2EE, persistent encrypted storage, peer discovery, calls and reliable background notifications are **not yet implemented**.
+- Cloud backup adapters and the production restore flow are **not yet implemented**.
 
 ## Open-source license
 
