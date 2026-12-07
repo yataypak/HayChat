@@ -57,7 +57,7 @@ jobs:
           ]
           missing = [item for item in permissions if item not in content]
           if missing:
-              content = content.replace("<application", "\\n".join(missing) + "\\n    <application", 1)
+              content = content.replace("<application", "\n".join(missing) + "\n    <application", 1)
               manifest.write_text(content)
           PY
       - name: Install Flutter dependencies
