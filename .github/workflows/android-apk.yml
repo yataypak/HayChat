@@ -59,6 +59,29 @@ jobs:
           if "compileSdk = 36" not in gradle_text and "compileSdkVersion 36" not in gradle_text:
               raise SystemExit("compileSdk was not raised to Android API 36")
 
+          # Flutter plugins are separate Android subprojects. Force their
+          # compileSdk too; changing only :app leaves plugins on API 34.
+          root_gradle = Path("android/build.gradle")
+          if root_gradle.exists():
+              root_text = root_gradle.read_text()
+              marker = "// HayChat: enforce Android API 36 for every plugin module"
+              if marker not in root_text:
+                  root_text += """
+// HayChat: enforce Android API 36 for every plugin module
+subprojects {
+    afterEvaluate { subproject ->
+        if (subproject.hasProperty("android")) {
+            subproject.android {
+                compileSdkVersion 36
+            }
+        }
+    }
+}
+"""
+                  root_gradle.write_text(root_text)
+          else:
+              raise SystemExit("Android root Gradle file was not generated")
+
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           manifest_text = manifest.read_text()
           if 'android:allowBackup=' not in manifest_text:
