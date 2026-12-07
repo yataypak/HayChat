@@ -37,30 +37,50 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           gradle_kts = Path("android/app/build.gradle.kts")
           gradle = Path("android/app/build.gradle")
+
           if gradle_kts.exists():
               content = gradle_kts.read_text()
+              content = content.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36")
               content = content.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               gradle_kts.write_text(content)
           elif gradle.exists():
               content = gradle.read_text()
+              content = content.replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36")
               content = content.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
               gradle.write_text(content)
+          else:
+              raise SystemExit("Android app Gradle file was not generated")
+
+          app_gradle = gradle_kts if gradle_kts.exists() else gradle
+          gradle_text = app_gradle.read_text()
+          if "compileSdk = 36" not in gradle_text and "compileSdkVersion 36" not in gradle_text:
+              raise SystemExit("compileSdk was not raised to Android API 36")
+
           manifest = Path("android/app/src/main/AndroidManifest.xml")
-          content = manifest.read_text()
-          if 'android:allowBackup=' not in content:
-              content = content.replace('<application', '<application android:allowBackup="false"', 1)
+          manifest_text = manifest.read_text()
+          if 'android:allowBackup=' not in manifest_text:
+              manifest_text = manifest_text.replace(
+                  '<application',
+                  '<application android:allowBackup="false"',
+                  1,
+              )
           permissions = [
               '    <uses-permission android:name="android.permission.CAMERA" />',
               '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
               '    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />',
               '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
           ]
-          missing = [item for item in permissions if item not in content]
+          missing = [item for item in permissions if item not in manifest_text]
           if missing:
-              content = content.replace("<application", "\n".join(missing) + "\n    <application", 1)
-              manifest.write_text(content)
+              manifest_text = manifest_text.replace(
+                  "<application",
+                  "\\n".join(missing) + "\\n    <application",
+                  1,
+              )
+          manifest.write_text(manifest_text)
           PY
           cat > android/app/proguard-rules.pro <<'EOF'
           # Flutter WebRTC
