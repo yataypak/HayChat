@@ -24,8 +24,9 @@ type response struct {
 }
 
 type api struct {
-	version string
-	db      *pgxpool.Pool
+	version  string
+	db       *pgxpool.Pool
+	tokenKey []byte
 }
 
 func (a api) routes() http.Handler {
@@ -51,6 +52,10 @@ func (a api) routes() http.Handler {
 		}
 		writeJSON(w, http.StatusOK, response{OK: true, Service: "haychat-api", Version: a.version})
 	}))
+	mux.HandleFunc("/v1/auth/register", method(http.MethodPost, a.register))
+	mux.HandleFunc("/v1/auth/login", method(http.MethodPost, a.login))
+	mux.HandleFunc("/v1/auth/refresh", method(http.MethodPost, a.refresh))
+	mux.HandleFunc("/v1/auth/logout", method(http.MethodPost, a.logout))
 	mux.HandleFunc("/v1/meta", method(http.MethodGet, func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, response{OK: true, Service: "haychat-api", Version: a.version})
 	}))
@@ -123,6 +128,7 @@ func main() {
 	if version == "" {
 		version = "0.1.0-dev"
 	}
+	tokenKey := []byte(strings.TrimSpace(os.Getenv("HAYCHAT_ACCESS_TOKEN_KEY")))
 	var db *pgxpool.Pool
 	if databaseURL := strings.TrimSpace(os.Getenv("DATABASE_URL")); databaseURL != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -135,7 +141,7 @@ func main() {
 		defer db.Close()
 	}
 	server := &http.Server{
-		Addr: addr, Handler: api{version: version, db: db}.routes(),
+		Addr: addr, Handler: api{version: version, db: db, tokenKey: tokenKey}.routes(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second,
 	}
