@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="112" fill="#0B1530"/>
-<g>
-<path d="M104 128 Q104 84 148 84 H364 Q408 84 408 128 V328 Q408 372 364 372 H205 L130 430 L150 372 H148 Q104 372 104 328 Z" fill="none" stroke="#27C2F4" stroke-width="16" stroke-linejoin="round"/>
-<path d="M160 164 V318 M160 241 H282 M282 164 V318" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M390 167 C366 133 320 126 286 151 C247 180 242 244 269 286 C294 325 349 335 389 305" fill="none" stroke="#27C2F4" stroke-width="34" stroke-linecap="round"/>
-<circle cx="330" cy="218" r="10" fill="#FFFFFF"/><circle cx="360" cy="218" r="10" fill="#FFFFFF"/>
+  <rect width="512" height="512" rx="112" fill="#0B1530"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+  <!-- H is the central structure; the C wraps around it as one speech mark. -->
+  <path d="M142 158 V338 M142 248 H274 M274 158 V338" fill="none" stroke="#FFFFFF" stroke-width="34"/>
+  <path d="M382 163 C351 126 315 108 270 108 C195 108 139 169 139 246 C139 323 195 384 270 384 C315 384 351 366 382 329" fill="none" stroke="#27C2F4" stroke-width="34"/>
+  <path d="M350 357 L326 414 L390 365" fill="#27C2F4" stroke="none"/>
 </g>
 </svg>
