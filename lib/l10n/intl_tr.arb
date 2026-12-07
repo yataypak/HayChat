@@ -1990,6 +1990,7 @@
     "channelName": "Kanal adı",
     "createChannelAndInviteUsers": "Kanal oluştur ve kullanıcıları davet et",
     "channelNameRequired": "Lütfen bir kanal adı girin",
+    "channelDescription": "Kanallar, üyelerin mesaj ve medya paylaşabildiği etkileşimli sohbet odalarıdır.",
     "addChatOrSubSpace": "Sohbet veya alt alan ekle",
     "canceledKeyVerification": "{sender} anahtar doğrulamayı iptal etti",
     "@canceledKeyVerification": {
