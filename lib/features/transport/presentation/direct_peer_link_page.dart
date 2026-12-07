@@ -19,7 +19,6 @@ class _DirectPeerLinkPageState extends State<DirectPeerLinkPage> {
   final _offerController = TextEditingController();
   final _answerController = TextEditingController();
   final _messageController = TextEditingController();
-  final _expectedPeerIdController = TextEditingController();
   final _received = <String>[];
   StreamSubscription<String>? _incomingSubscription;
   StreamSubscription<String>? _stateSubscription;
@@ -44,7 +43,6 @@ class _DirectPeerLinkPageState extends State<DirectPeerLinkPage> {
     _offerController.dispose();
     _answerController.dispose();
     _messageController.dispose();
-    _expectedPeerIdController.dispose();
     unawaited(_link.close());
     super.dispose();
   }
@@ -77,10 +75,7 @@ class _DirectPeerLinkPageState extends State<DirectPeerLinkPage> {
   }
 
   Future<void> _createAnswer() async {
-    final answer = await _link.acceptOffer(
-      _offerController.text.trim(),
-      expectedDeviceId: _expectedPeerIdController.text.trim(),
-    );
+    final answer = await _link.acceptOffer(_offerController.text.trim());
     _answerController.text = answer;
     await Clipboard.setData(ClipboardData(text: answer));
     if (mounted) {
@@ -91,10 +86,7 @@ class _DirectPeerLinkPageState extends State<DirectPeerLinkPage> {
   }
 
   Future<void> _applyAnswer() async {
-    await _link.acceptAnswer(
-      _answerController.text.trim(),
-      expectedDeviceId: _expectedPeerIdController.text.trim(),
-    );
+    await _link.acceptAnswer(_answerController.text.trim());
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Yanıt uygulandı. ICE bağlantısı kurulmaya çalışılıyor.')),
@@ -127,7 +119,7 @@ class _DirectPeerLinkPageState extends State<DirectPeerLinkPage> {
                   Text(_state),
                   const SizedBox(height: 8),
                   const Text(
-                    'Bu ekran deneysel WebRTC veri kanalı testidir. Teklif ve yanıtlar cihazın Ed25519 anahtarıyla imzalanır. Karşı tarafın QR davetinden doğruladığın cihaz kimliğini aşağıya girmen gerekir. Bu, uygulama düzeyinde uçtan uca mesaj şifrelemesi sağlamaz; gerçek özel mesajları bu test kanalından göndermeyin.',
+                    'Bu ekran deneysel WebRTC veri kanalı testidir. Teklif ve yanıtlar cihazın Ed25519 anahtarıyla imzalanır. Karşı tarafın QR davetini önce Güvenli cihaz daveti ekranından tarayıp açıkça güvenilir olarak eklemelisin. Yalnızca kayıtlı güvenilir cihazların imzalı teklif ve yanıtları kabul edilir. Bu, uygulama düzeyinde uçtan uca mesaj şifrelemesi sağlamaz; gerçek özel mesajları bu test kanalından göndermeyin.',
                     style: TextStyle(fontSize: 12),
                   ),
                 ],
@@ -135,18 +127,14 @@ class _DirectPeerLinkPageState extends State<DirectPeerLinkPage> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _expectedPeerIdController,
-            decoration: const InputDecoration(
-              labelText: 'Karşı cihaz kimliği (QR parmak izi)',
-              hintText: 'QR davetini tarayıp doğruladığın deviceId',
-              border: OutlineInputBorder(),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'Önce Güvenli cihaz daveti bölümünde karşı tarafın QR kodunu tara ve parmak izini doğruladıktan sonra güvenilir olarak ekle. Bu ekranda kimlik otomatik olarak güvenilir cihaz listesinden kontrol edilir.',
+                style: TextStyle(fontSize: 12),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'B cihazı: teklifi yanıtlarken A cihazının kimliğini gir. A cihazı: yanıtı uygularken B cihazının kimliğini gir.',
-            style: TextStyle(fontSize: 12),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
