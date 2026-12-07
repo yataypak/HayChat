@@ -1,19 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <size android:width="320dp" android:height="180dp" />
-            <corners android:radius="12dp" />
-            <gradient
-                android:angle="0"
-                android:startColor="#152A46"
-                android:endColor="#286B86"
-                android:type="linear" />
-        </shape>
-    </item>
-    <item
-        android:drawable="@drawable/ic_launcher_foreground"
-        android:gravity="center"
-        android:width="104dp"
-        android:height="104dp" />
-</layer-list>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:fillColor="#152A46"
+        android:pathData="M12,0 H308 Q320,0 320,12 V168 Q320,180 308,180 H12 Q0,180 0,168 V12 Q0,0 12,0 Z" />
+    <path
+        android:fillColor="#286B86"
+        android:pathData="M0,124 C70,88 130,164 204,126 C250,102 282,112 320,86 V180 H0 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M112,43 H208 Q224,43 224,59 V105 Q224,121 208,121 H151 L128,140 V121 H112 Q96,121 96,105 V59 Q96,43 112,43 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M132,67 V101 M132,84 H153 M153,67 V101 M191,70 C184,64 169,66 165,78 C160,91 169,103 183,102 C187,102 190,100 193,97" />
+</vector>
