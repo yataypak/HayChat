@@ -1,0 +1,132 @@
+import { Fragment, type ReactElement, useLayoutEffect } from 'react';
+import { useNavigation } from '@react-navigation/native';
+
+import * as List from '../containers/List';
+import SafeAreaView from '../containers/SafeAreaView';
+import { type IThemePreference, type TDarkLevel, type TThemeMode } from '../definitions/ITheme';
+import I18n from '../i18n';
+import { THEME_PREFERENCES_KEY } from '../lib/constants/keys';
+import { supportSystemTheme } from '../lib/methods/helpers/deviceInfo';
+import { events, logEvent } from '../lib/methods/helpers/log';
+import UserPreferences from '../lib/methods/userPreferences';
+import { useTheme } from '../theme';
+
+const THEME_GROUP = 'THEME_GROUP';
+const DARK_GROUP = 'DARK_GROUP';
+
+const SYSTEM_THEME: ITheme = {
+	label: 'Automatic',
+	value: 'automatic',
+	group: THEME_GROUP
+};
+
+const THEMES: ITheme[] = [
+	{
+		label: 'Light',
+		value: 'light',
+		group: THEME_GROUP
+	},
+	{
+		label: 'Dark',
+		value: 'dark',
+		group: THEME_GROUP
+	},
+	{
+		label: 'Black',
+		value: 'black',
+		group: DARK_GROUP
+	},
+	{
+		label: 'Dark',
+		value: 'dark',
+		group: DARK_GROUP
+	}
+];
+
+if (supportSystemTheme()) {
+	THEMES.unshift(SYSTEM_THEME);
+}
+
+const themeGroup = THEMES.filter(item => item.group === THEME_GROUP);
+const darkGroup = THEMES.filter(item => item.group === DARK_GROUP);
+
+interface ITheme {
+	label: string;
+	value: TThemeMode | TDarkLevel;
+	group: string;
+}
+
+const ThemeView = (): ReactElement => {
+	const { themePreferences } = useTheme();
+	const { setOptions } = useNavigation();
+
+	useLayoutEffect(() => {
+		setOptions({
+			title: I18n.t('Theme')
+		});
+	}, []);
+
+	const isSelected = (item: ITheme) => {
+		const { group } = item;
+		const { darkLevel, currentTheme } = themePreferences as IThemePreference;
+		if (group === THEME_GROUP) {
+			return item.value === currentTheme;
+		}
+		if (group === DARK_GROUP) {
+			return item.value === darkLevel;
+		}
+	};
+
+	const onClick = (item: ITheme) => {
+		const { darkLevel, currentTheme } = themePreferences as IThemePreference;
+		const { value, group } = item;
+		let changes: Partial<IThemePreference> = {};
+		if (group === THEME_GROUP && currentTheme !== value) {
+			logEvent(events.THEME_SET_THEME_GROUP, { theme_group: value });
+			changes = { currentTheme: value as TThemeMode };
+		}
+		if (group === DARK_GROUP && darkLevel !== value) {
+			logEvent(events.THEME_SET_DARK_LEVEL, { dark_level: value });
+			changes = { darkLevel: value as TDarkLevel };
+		}
+		handleTheme(changes);
+	};
+
+	const handleTheme = (theme: Partial<IThemePreference>) => {
+		UserPreferences.setMap(THEME_PREFERENCES_KEY, { ...(themePreferences as IThemePreference), ...theme });
+	};
+
+	const renderThemeItems = (themes: ITheme[]) => (
+		<>
+			{themes.map(theme => (
+				<Fragment key={theme.label}>
+					<List.Radio
+						isSelected={!!isSelected(theme)}
+						title={theme.label}
+						value={theme.value}
+						onPress={() => onClick(theme)}
+						testID={`theme-view-${theme.value}`}
+					/>
+					<List.Separator />
+				</Fragment>
+			))}
+		</>
+	);
+
+	return (
+		<SafeAreaView testID='theme-view'>
+			<List.Container>
+				<List.Section title='Theme'>
+					<List.Separator />
+					{renderThemeItems(themeGroup)}
+				</List.Section>
+				<List.Section title='Dark_level'>
+					<List.Separator />
+					{renderThemeItems(darkGroup)}
+				</List.Section>
+			</List.Container>
+		</SafeAreaView>
+	);
+};
+
+export default ThemeView;

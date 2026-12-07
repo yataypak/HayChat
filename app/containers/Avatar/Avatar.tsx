@@ -1,0 +1,114 @@
+import { memo } from 'react';
+import { View } from 'react-native';
+import { Image } from 'expo-image';
+import { settings as RocketChatSettings } from '@rocket.chat/sdk';
+
+import Emoji from '../markdown/components/emoji/Emoji';
+import { getAvatarURL } from '~/lib/methods/helpers/getAvatarUrl';
+import { headers } from '~/lib/methods/helpers/fetch';
+import { SubscriptionType } from '~/definitions/ISubscription';
+import { type IAvatar } from './interfaces';
+import I18n from '~/i18n';
+import Touch from '../Touch';
+import { AVATAR_BORDER_RADIUS } from './constants';
+
+const Avatar = memo(
+	({
+		server,
+		style,
+		avatar,
+		children,
+		userId,
+		token,
+		onPress,
+		emoji,
+		avatarETag,
+		isStatic,
+		rid,
+		blockUnauthenticatedAccess,
+		serverVersion,
+		text,
+		size = 25,
+		borderRadius = AVATAR_BORDER_RADIUS,
+		type = SubscriptionType.DIRECT,
+		avatarExternalProviderUrl,
+		roomAvatarExternalProviderUrl,
+		cdnPrefix,
+		accessibilityLabel,
+		accessible = true
+	}: IAvatar) => {
+		if ((!text && !avatar && !emoji && !rid) || !server) {
+			return null;
+		}
+
+		const avatarAccessibilityLabel = accessibilityLabel ?? I18n.t('Avatar_Photo', { username: text });
+		const avatarStyle = {
+			width: size,
+			height: size,
+			borderRadius
+		};
+
+		let image;
+		if (emoji) {
+			image = (
+				<Emoji
+					block={{ type: 'EMOJI', value: { type: 'PLAIN_TEXT', value: emoji }, shortCode: emoji }}
+					style={avatarStyle}
+					isAvatar={true}
+				/>
+			);
+		} else {
+			let uri = avatar;
+			if (!isStatic) {
+				uri = getAvatarURL({
+					type,
+					text,
+					size,
+					userId,
+					token,
+					avatar,
+					server,
+					avatarETag,
+					serverVersion,
+					rid,
+					blockUnauthenticatedAccess,
+					avatarExternalProviderUrl,
+					roomAvatarExternalProviderUrl,
+					cdnPrefix
+				});
+			}
+
+			image = (
+				<Image
+					style={avatarStyle}
+					source={{
+						uri,
+						headers: RocketChatSettings.customHeaders ?? headers
+					}}
+					priority='high'
+				/>
+			);
+		}
+
+		if (onPress) {
+			image = (
+				<Touch accessible={accessible} accessibilityLabel={avatarAccessibilityLabel} onPress={onPress}>
+					{image}
+				</Touch>
+			);
+		}
+
+		return (
+			<View
+				accessible={accessible}
+				accessibilityLabel={!onPress ? avatarAccessibilityLabel : undefined}
+				style={[avatarStyle, style]}
+				testID='avatar'>
+				{image}
+				{children}
+			</View>
+		);
+	}
+);
+
+export default Avatar;

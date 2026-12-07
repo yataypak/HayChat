@@ -1,34 +1,107 @@
-# Contributing to HayChat
+# Contributing Guidelines 
 
-Thank you for considering a contribution.
+Great to have you here! Here are a few ways you can help make this project better!
 
-## Before you start
-- Search existing issues and pull requests before opening a new one.
-- For a large feature or architecture change, open an issue first so the approach can be discussed.
-- Never include real user data, credentials, API keys, signing keys, tokens, or private messages in issues, tests, screenshots, or commits.
+## Setting up a development environment
 
-## Development setup
-1. Install the current stable Flutter SDK.
-2. Run `flutter pub get`.
-3. Run `dart format .`.
-4. Run `flutter analyze`.
-5. Run `flutter test`.
-6. For Android, run `flutter build apk --debug` (and a release build when release-related code changes).
+Refer to [React Native environment setup](https://reactnative.dev/docs/set-up-your-environment) to make sure everything is up and running.
 
-## Pull request expectations
-- Keep each pull request focused and explain the user-visible change.
-- Include or update tests for changed behavior.
-- Describe manual test steps and supported Android versions/devices where relevant.
-- Document new permissions, network calls, storage behavior, cryptographic changes, and backend/API changes.
-- Do not claim a feature is production-ready when it is a mock, placeholder, or unverified integration.
-- Do not commit generated build output or local machine configuration.
+*Note: you'll need a MacOS to run iOS apps*
+*Note: We don't support Expo managed flow*
 
-## Dependency and asset policy
-- Explain why each new package, SDK, font, image, or other external asset is needed.
-- Check its exact license and version before adding it.
-- Preserve copyright, attribution, license and NOTICE requirements.
-- Avoid unmaintained packages and do not implement cryptographic protocols from scratch.
-- Include dependency/license changes in the pull request description. Add or update an SBOM/license report as the release process matures.
+### How to run
 
-## License for contributions
-By submitting a contribution, you agree that it is provided under the Apache License 2.0, consistent with the project license, unless a separate written agreement says otherwise. Submit only material you have the right to contribute.
+Minimum Node version: 22.14.0
+
+This project uses pnpm (pinned via `package.json#packageManager`). On a fresh machine, enable corepack once so the right pnpm version is picked up:
+
+```sh
+corepack enable
+```
+
+Clone repository and install dependencies:
+```sh
+git clone git@github.com:RocketChat/Rocket.Chat.ReactNative.git
+cd Rocket.Chat.ReactNative
+pnpm install
+```
+
+Run the app:
+```sh
+pnpm pod-install
+pnpm ios
+```
+
+or
+
+```sh
+pnpm android
+```
+
+At this point, the app should be running on the simulator or on your device!
+
+*Note: npm and yarn won't work on this project*
+
+## Issues needing help
+
+Didn't find a bug or want a new feature not already reported? Check out the [help wanted](https://github.com/RocketChat/Rocket.Chat.ReactNative/issues?q=is%3Aissue+is%3Aopen+label%3A%22%F0%9F%91%8B+help+wanted%22) or the [good first issue](https://github.com/RocketChat/Rocket.Chat.ReactNative/issues?q=is%3Aissue+is%3Aopen+label%3A%22%F0%9F%8D%AD+good+first+issue%22) labels.
+
+Can't help coding? Triaging issues is a **great** way of helping.
+
+## Code style
+
+We use [Oxlint](https://oxc.rs/docs/guide/usage/linter) to enforce code style and best practices. We have a pre-commit hook enforcing commits to follow our lint rules.
+
+To check for lint issues on your code, run this on your terminal:
+
+```sh
+pnpm lint
+```
+
+## Code formatting
+
+We use [Oxfmt](https://oxc.rs/docs/guide/usage/formatter) to format the code style in our project. We have a pre-commit hook enforcing commits to follow our style guides.
+
+To fix your code formatting issues, run this on your terminal:
+
+```sh
+pnpm exec oxfmt
+```
+
+[Check this link](https://oxc.rs/docs/guide/usage/formatter/editors.html) to see how to integrate Oxfmt with your preferred code editor, and run Oxfmt when you save a file for example.
+
+## Tests
+
+It's always important to ensure everything is working properly and that's why tests are great. We have unit and e2e tests on this project.
+
+### Unit tests
+
+We use [Jest](https://jestjs.io/) and [Storybook](https://storybook.js.org/) on our tests.
+
+#### Storybook
+
+Storybook is a tool for developing UI Components and has some plugins to make Jest generate snapshots of them.
+
+To open the Storybook, run `pnpm storybook:start`, and then use `pnpm android` or `pnpm ios` to launch it on your desired platform.
+
+You'll see some tests like this:
+
+<img src="https://user-images.githubusercontent.com/804994/89677725-56393200-d8c4-11ea-84b0-213be1d24e98.png" width="350" />
+
+#### Jest
+
+We use Jest for our unit tests and to generate Storybook snapshots. We have a pre-commit hook enforcing preventing commits that breaks any test.
+
+To check for test issues on your code, run this on your terminal:
+
+```sh
+pnpm test
+```
+
+### Pull request
+
+As soon as your changes are ready, you can open a Pull Request.
+
+Refer to [Pull request's tags](https://developer.rocket.chat/docs/pull-requests-tags) to write a good PR title.
+
+Open your PR as draft before asking for review. Your PR is automatically inspected by various tools, check their response and try to improve your code accordingly. Requests that fail to build or have wrong coding style won't be merged.

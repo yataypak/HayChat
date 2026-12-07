@@ -1,0 +1,62 @@
+import { View, Text } from 'react-native';
+
+import Touch from '~/containers/Touch';
+import { type TSupportedThemes } from '~/theme';
+import { themes } from '~/lib/constants/colors';
+import Button from '~/containers/Button';
+import I18n from '~/i18n';
+import styles from './styles';
+
+interface ICannedResponseItem {
+	theme: TSupportedThemes;
+	onPressDetail: () => void;
+	shortcut: string;
+	scope: string;
+	onPressUse: () => void;
+	text: string;
+	tags?: string[];
+}
+
+const CannedResponseItem = ({
+	theme,
+	onPressDetail = () => {},
+	shortcut,
+	scope,
+	onPressUse = () => {},
+	text,
+	tags = []
+}: ICannedResponseItem) => (
+	<Touch onPress={onPressDetail} style={[styles.wrapCannedItem, { backgroundColor: themes[theme].surfaceLight }]}>
+		<>
+			<View style={styles.cannedRow}>
+				<View style={styles.cannedWrapShortcutScope}>
+					<Text style={[styles.cannedShortcut, { color: themes[theme].fontTitlesLabels }]}>!{shortcut}</Text>
+					<Text style={[styles.cannedScope, { color: themes[theme].fontHint }]}>{scope}</Text>
+				</View>
+
+				<Button
+					title={I18n.t('Use')}
+					fontSize={12}
+					color={themes[theme].fontTitlesLabels}
+					style={[styles.cannedUseButton, { backgroundColor: themes[theme].surfaceTint }]}
+					onPress={onPressUse}
+				/>
+			</View>
+
+			<Text ellipsizeMode='tail' numberOfLines={2} style={[styles.cannedText, { color: themes[theme].fontHint }]}>
+				“{text}”
+			</Text>
+			<View style={styles.cannedTagContainer}>
+				{tags?.length > 0
+					? tags.map(t => (
+							<View style={[styles.cannedTagWrap, { backgroundColor: themes[theme].strokeExtraLight }]}>
+								<Text style={[styles.cannedTag, { color: themes[theme].fontHint }]}>{t}</Text>
+							</View>
+						))
+					: null}
+			</View>
+		</>
+	</Touch>
+);
+
+export default CannedResponseItem;

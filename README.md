@@ -1,50 +1,36 @@
-# HayChat
+# Rocket.Chat Mobile
 
-HayChat is an Android-first Flutter messaging application prototype with a Turkish-first interface. The repository is being expanded in staged, testable releases.
+- **Supported server versions:** 0.70.0+
+- **Supported iOS versions**: 16.4+
+- **Supported Android versions**: 7.0+
 
-## Current repository state
+## Download
 
-- Responsive Flutter navigation for Chats, Communities, Discover and Settings.
-- Interactive local settings foundation: theme mode, privacy preferences, notifications, data usage and accessibility.
-- Sample conversations now open an interactive local preview thread; messages remain in memory for the current app session and are not delivered to another device.
-- Chat domain models, serialization, repository contract and a preview repository are implemented under `lib/features/chat/`.
-- A draft WebSocket/API contract is documented in [docs/REALTIME_API.md](docs/REALTIME_API.md).
-- A dependency-free Go API foundation now lives in `server/`, with liveness, explicit not-ready status until storage exists, graceful shutdown, HTTP hardening headers and unit tests. See [docs/BACKEND_STATUS.md](docs/BACKEND_STATUS.md).
-- An initial PostgreSQL schema now defines accounts, devices, conversations, membership, ciphertext-only message records, per-device durable outbox rows and hashed refresh sessions. Local PostgreSQL setup is documented in [server/migrations/README.md](server/migrations/README.md); the API is not connected to this database yet.
-- Real authentication, server-side message delivery, encrypted persistent storage, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
+<a href="https://play.google.com/store/apps/details?id=chat.rocket.android">
+  <img alt="Download on Google Play" src="https://play.google.com/intl/en_us/badges/images/badge_new.png" height=43>
+</a>
+<a href="https://apps.apple.com/us/app/rocket-chat/id1148741252">
+  <img alt="Download on App Store" src="https://user-images.githubusercontent.com/7317008/43209852-4ca39622-904b-11e8-8ce1-cdc3aee76ae9.png" height=43>
+</a>
 
-## Open-source license
+Check [our docs](https://developer.rocket.chat/docs/mobile-app) for beta versions.
 
-HayChat is released under the **Apache License 2.0**. You may use, modify, distribute and commercially use the project under the terms of that license. See [LICENSE](LICENSE).
+## Reporting an Issue
 
-Third-party packages and assets retain their own licenses. Their required copyright, attribution and NOTICE information must be preserved. Review each dependency before adding it; the project's license does not automatically relicense third-party components.
+[Github Issues](https://github.com/RocketChat/Rocket.Chat.ReactNative/issues) are used to track todos, bugs, feature requests, and more.
 
-## Contributions
+Also check the [#react-native](https://open.rocket.chat/channel/react-native) community on [open.rocket.chat](https://open.rocket.chat). We'd like to help.
 
-Contributions are welcome. Please open an issue before large architectural changes. Pull requests should include tests where practical, explain security implications, and document new third-party dependencies and their licenses.
+## Contributing
 
-## Product and engineering roadmap
+Are you a dev and would like to help? Found a bug that you would like to report or a missing feature that you would like to work on? Great! We have written down a [Contribution guide](https://github.com/RocketChat/Rocket.Chat.ReactNative/blob/develop/CONTRIBUTING.md) so you can start easily.
 
-See [docs/PRODUCT_ROADMAP.md](docs/PRODUCT_ROADMAP.md) for the planned full feature set, security principles, architecture and release milestones.
+## Whitelabel
+Do you want to make the app run on your own server only? [Follow our whitelabel documentation.](https://developer.rocket.chat/mobile-app-white-labelling)
 
-## Build locally
+## Engage with us
+### Share your story
+We’d love to hear about [your experience](https://survey.zohopublic.com/zs/e4BUFG) and potentially feature it on our [blog](https://www.rocket.chat/blog?utm_source=github&utm_medium=readme&utm_campaign=community).
 
-Install Flutter stable and run:
-
-```bash
-flutter create . --platforms=android --org com.haychat.app
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release
-```
-
-## Android APK
-
-Every push to `main` triggers the **Build Android APK** GitHub Actions workflow. The release APK is uploaded as the `haychat-android-release` workflow artifact. Changes under `server/` also trigger the Go API CI workflow (tests, vet and build).
-
-## Security and configuration
-
-Firebase/push credentials, backend secrets, TURN credentials, signing keys and production endpoints must be configured through secure CI secrets or a protected environment. Never commit private keys or service-account files.
-
-Android does not permit an ordinary app to silently replace its own APK. Updates will use Google Play In-App Updates or a signature-verified, user-approved Android Package Installer flow. Silent installation is limited to appropriately managed Device Owner/MDM deployments.
+### Subscribe for Updates
+Once a month our marketing team releases an email update with news about product releases, company related topics, events and use cases. [Sign up!](https://rocket.chat/newsletter/?utm_source=github&utm_medium=readme&utm_campaign=community)
