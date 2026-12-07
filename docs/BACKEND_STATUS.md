@@ -7,6 +7,10 @@ The Go API connects to PostgreSQL through a bounded pgx connection pool. Databas
 - `GET /healthz`: process liveness.
 - `GET /readyz`: live PostgreSQL ping plus exact schema migration version check; HTTP 503 when database or schema is unavailable/out of date.
 - `GET /v1/meta`: service name and build version.
+- `POST /v1/auth/register`: username/display-name/password registration; phone number and SMS are not required.
+- `POST /v1/auth/login`: username/password login with a new device session.
+- `POST /v1/auth/refresh`: refresh-token rotation; the previous token is invalidated in the same database transaction.
+- `POST /v1/auth/logout`: revokes the presented refresh token.
 - Embedded, numbered SQL migrations with a dedicated command, advisory lock, atomic application, version history, and SHA-256 checksum verification.
 - Compose starts PostgreSQL, runs migrations as a one-shot service, then starts the API only after migration success.
 - Phone-verification challenge storage: E.164 phone, purpose, keyed 32-byte code digest, expiry, consumption timestamp, maximum attempt count, and hashed request-IP metadata.
@@ -14,7 +18,8 @@ The Go API connects to PostgreSQL through a bounded pgx connection pool. Databas
 - Bounded HTTP timeouts, graceful shutdown, request IDs, and response hardening headers.
 - Unit tests for routes, migration filename validation and OTP primitives.
 - CI runs Go tests with the race detector, `go vet`, Go builds, applies migrations through the actual runner against PostgreSQL 17, and verifies critical tables and migration history.
-- PostgreSQL schema for accounts, devices, conversations, memberships, ciphertext-only message records, per-device outbox rows, and hashed refresh sessions.
+- PostgreSQL schema v3 adds unique usernames and makes phone numbers optional without editing prior migrations.
+- Argon2id password hashing is used by registration/login. Access tokens are short-lived HS256 JWTs; refresh tokens are cryptographically random opaque values stored only as SHA-256 hashes. Refresh tokens rotate on use and can be revoked by logout.
 
 ## Run locally
 
@@ -29,14 +34,14 @@ The API is available at `http://127.0.0.1:8080`. Check `/healthz` for liveness a
 
 ## Not implemented yet
 
-This is not a production messaging backend. The OTP code currently provides reusable cryptographic primitives only. There is no SMS provider integration, code-request endpoint, code-verification endpoint, registration/login flow, token issuance, authenticated WebSocket transport, server-side message submission/delivery, media storage, push notifications, or end-to-end encryption. Argon2id is currently a tested password-hashing primitive only; no registration endpoint consumes it yet. The product requirement is that basic registration and messaging must not depend on SMS or any paid third-party API; phone verification will remain optional. Do not treat a generated or stored challenge as proof that a phone number was verified.
+This is not a production messaging backend. The OTP code currently provides reusable cryptographic primitives only. There is no SMS provider integration, code-request endpoint, or code-verification endpoint. Authentication is an initial backend implementation, not yet a complete production identity system: rate limiting, password recovery, authenticated access-token middleware, device/session management UI, and security review remain outstanding. There is also no authenticated WebSocket transport, server-side message submission/delivery, media storage, push notifications, or end-to-end encryption. The product requirement is that basic registration and messaging must not depend on SMS or any paid third-party API; phone verification will remain optional. Do not treat a generated or stored challenge as proof that a phone number was verified.
 
 The SQL schema is a data-model foundation, not proof of E2EE. Client key management, an audited protocol, and security review remain necessary. OTP production use requires a dedicated secret of at least 32 bytes and an SMS provider; the OTP must never be returned by an API or written to logs.
 
 ## Next implementation sequence
 
-1. Add a migration for username-based accounts with optional phone numbers, then implement provider-independent registration/login using the Argon2id helper, recovery codes, short-lived access tokens, refresh-token rotation, device revocation and rate limits.
-2. Keep phone verification as an optional SMS-provider adapter; the core account flow must work without it.
+1. Add authenticated access-token middleware, rate limiting, password recovery, and device/session revocation controls.
+2. Keep phone verification as an optional SMS-provider adapter; the core account flow works without it.
 3. Add authenticated WebSocket sessions, durable outbox dispatch, acknowledgements, reconnect cursors, and idempotent message submission.
 4. Integrate an audited end-to-end encryption protocol; do not invent a cryptographic protocol.
 5. Add media upload/download, push notifications, backup/restore, abuse controls, and operational monitoring.
