@@ -33,6 +33,33 @@ jobs:
             flutter create --platforms=android --org com.haychat.app --project-name haychat_platform /tmp/haychat_platform
             cp -R /tmp/haychat_platform/android ./android
           fi
+      - name: Configure Android WebRTC requirements
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle_kts = Path("android/app/build.gradle.kts")
+          gradle = Path("android/app/build.gradle")
+          if gradle_kts.exists():
+              content = gradle_kts.read_text()
+              content = content.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+              gradle_kts.write_text(content)
+          elif gradle.exists():
+              content = gradle.read_text()
+              content = content.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
+              gradle.write_text(content)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          permissions = [
+              '    <uses-permission android:name="android.permission.CAMERA" />',
+              '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
+              '    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />',
+              '    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+          ]
+          missing = [item for item in permissions if item not in content]
+          if missing:
+              content = content.replace("<application", "\\n".join(missing) + "\\n    <application", 1)
+              manifest.write_text(content)
+          PY
       - name: Install Flutter dependencies
         run: flutter pub get
       - name: Run Flutter tests
