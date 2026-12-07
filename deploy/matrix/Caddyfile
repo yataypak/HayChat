@@ -1,8 +1,0 @@
-haychat.duckdns.org {
-    encode zstd gzip
-
-    @matrix path /_matrix/* /_synapse/client/*
-    reverse_proxy @matrix synapse:8008
-
-    respond "HayChat homeserver is online" 200
-}
