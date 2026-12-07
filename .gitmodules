@@ -1,0 +1,3 @@
+[submodule "vendor/jami-client-android"]
+	path = vendor/jami-client-android
+	url = https://github.com/savoirfairelinux/jami-client-android.git
