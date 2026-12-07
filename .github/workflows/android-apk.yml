@@ -49,6 +49,8 @@ jobs:
               gradle.write_text(content)
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
+          if 'android:allowBackup=' not in content:
+              content = content.replace('<application', '<application android:allowBackup="false"', 1)
           permissions = [
               '    <uses-permission android:name="android.permission.CAMERA" />',
               '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />',
