@@ -74,7 +74,6 @@ class EncryptedLocalVault {
     final target = await _file(name);
     final temporary = File('${target.path}.tmp');
     await temporary.writeAsBytes(envelope, flush: true);
-    if (await target.exists()) await target.delete();
     await temporary.rename(target.path);
   }
 
