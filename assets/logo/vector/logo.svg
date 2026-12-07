@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Canonical flat 2D HayChat HC speech mark. -->
   <rect width="512" height="512" rx="112" fill="#0B1530"/>
   <g stroke-linecap="round" stroke-linejoin="round">
   <!-- H is the central structure; the C wraps around it as one speech mark. -->
