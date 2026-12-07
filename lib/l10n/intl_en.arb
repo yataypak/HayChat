@@ -2128,6 +2128,7 @@
     "channelName": "Channel name",
     "createChannelAndInviteUsers": "Create channel and invite users",
     "channelNameRequired": "Please enter a channel name",
+    "channelDescription": "Channels are interactive chat rooms where members can exchange messages and media.",
     "addChatOrSubSpace": "Add chat or sub space",
     "thisDevice": "This device:",
     "initAppError": "An error occured while init the app",
