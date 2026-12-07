@@ -11,6 +11,7 @@ The Go API connects to PostgreSQL through a bounded pgx connection pool. Databas
 - `POST /v1/auth/login`: username/password login with a new device session.
 - `POST /v1/auth/refresh`: refresh-token rotation; the previous token is invalidated in the same database transaction.
 - `POST /v1/auth/logout`: revokes the presented refresh token.
+- `GET /v1/auth/me`: requires a valid Bearer access token and checks that its account, device and refresh session remain active in PostgreSQL.
 - Embedded, numbered SQL migrations with a dedicated command, advisory lock, atomic application, version history, and SHA-256 checksum verification.
 - Compose starts PostgreSQL, runs migrations as a one-shot service, then starts the API only after migration success.
 - Phone-verification challenge storage: E.164 phone, purpose, keyed 32-byte code digest, expiry, consumption timestamp, maximum attempt count, and hashed request-IP metadata.
@@ -35,13 +36,13 @@ The API is available at `http://127.0.0.1:8080`. Check `/healthz` for liveness a
 
 ## Not implemented yet
 
-This is not a production messaging backend. The OTP code currently provides reusable cryptographic primitives only. There is no SMS provider integration, code-request endpoint, or code-verification endpoint. Authentication is an initial backend implementation, not yet a complete production identity system: rate limiting, password recovery, authenticated access-token middleware, device/session management UI, and security review remain outstanding. There is also no authenticated WebSocket transport, server-side message submission/delivery, media storage, push notifications, or end-to-end encryption. The product requirement is that basic registration and messaging must not depend on SMS or any paid third-party API; phone verification will remain optional. Do not treat a generated or stored challenge as proof that a phone number was verified.
+This is not a production messaging backend. The OTP code currently provides reusable cryptographic primitives only. There is no SMS provider integration, code-request endpoint, or code-verification endpoint. Authentication is an initial backend implementation, not yet a complete production identity system: rate limiting, password recovery, rate limiting, password recovery, device/session management UI, and security review remain outstanding. Access-token verification and the protected profile route are implemented, but other business endpoints still need to be protected as they are added. There is also no authenticated WebSocket transport, server-side message submission/delivery, media storage, push notifications, or end-to-end encryption. The product requirement is that basic registration and messaging must not depend on SMS or any paid third-party API; phone verification will remain optional. Do not treat a generated or stored challenge as proof that a phone number was verified.
 
 The SQL schema is a data-model foundation, not proof of E2EE. Client key management, an audited protocol, and security review remain necessary. OTP production use requires a dedicated secret of at least 32 bytes and an SMS provider; the OTP must never be returned by an API or written to logs.
 
 ## Next implementation sequence
 
-1. Add authenticated access-token middleware, rate limiting, password recovery, and device/session revocation controls.
+1. Add rate limiting, password recovery, device/session listing and revocation controls; apply the auth middleware to every private API route.
 2. Keep phone verification as an optional SMS-provider adapter; the core account flow works without it.
 3. Add authenticated WebSocket sessions, durable outbox dispatch, acknowledgements, reconnect cursors, and idempotent message submission.
 4. Integrate an audited end-to-end encryption protocol; do not invent a cryptographic protocol.
