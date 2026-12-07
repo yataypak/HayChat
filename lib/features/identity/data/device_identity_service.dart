@@ -143,6 +143,18 @@ class DeviceIdentityService {
     final pair = await _loadOrCreateKeyPair();
     return DeviceInvitationCodec.create(pair);
   }
+
+  Future<String> createSignedWebRtcSignal({
+    required String role,
+    required String sdp,
+  }) async {
+    final pair = await _loadOrCreateKeyPair();
+    return SignedWebRtcSignalCodec.create(
+      keyPair: pair,
+      role: role,
+      sdp: sdp,
+    );
+  }
 }
 
 
