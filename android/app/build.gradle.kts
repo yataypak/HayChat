@@ -12,17 +12,13 @@ if (file("google-services.json").exists()) {
 }
 
 dependencies {
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") // For flutter_local_notifications // Workaround for: https://github.com/MaikuB/flutter_local_notifications/issues/2286
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4") // For flutter_local_notifications
     implementation("androidx.core:core-ktx:1.17.0") // For Android Auto
 }
 
-
 // Workaround for https://pub.dev/packages/unifiedpush#the-build-fails-because-of-duplicate-classes
 configurations.all {
-    // Use the latest version published: https://central.sonatype.com/artifact/com.google.crypto.tink/tink-android
     val tink = "com.google.crypto.tink:tink-android:1.23.0"
-    // You can also use the library declaration catalog
-    // val tink = libs.google.tink
     resolutionStrategy {
         force(tink)
         dependencySubstitution {
@@ -31,11 +27,9 @@ configurations.all {
     }
 }
 
-
 android {
     namespace = "chat.fluffy.fluffychat"
-    // Workaround for https://github.com/juliansteenbakker/flutter_secure_storage/issues/1224
-    compileSdk = 37 //flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -45,7 +39,7 @@ android {
     }
 
     signingConfigs {
-       create("release") {
+        create("release") {
             keyAlias = "dummyAlias"
             keyPassword = "dummyPassword"
             storeFile = file("dummy.keystore")
@@ -71,16 +65,13 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        ndk { // Workaround for https://github.com/flutter/flutter/issues/162153#issuecomment-2612443642
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64", "x86")
-        }
+        // ABI selection is controlled by Flutter's --split-per-abi build flag.
+        // Do not set ndk.abiFilters here: Gradle rejects it together with splits. 
     }
 
     buildTypes {
         release {
-            // Use the private upload key when configured. For local/CI test builds
-            // without key.properties, fall back to the debug key so release-mode
-            // APKs can still be installed and tested (not Play Store publishable).
+            // Test builds use the debug key when no private upload key is configured.
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
@@ -88,7 +79,10 @@ android {
             }
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }
@@ -98,7 +92,6 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
     }
 }
-
 
 flutter {
     source = "../.."
