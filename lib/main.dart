@@ -7,6 +7,7 @@ import 'features/chat/data/encrypted_chat_repository.dart';
 import 'features/chat/domain/conversation.dart';
 import 'features/backup/data/backup_document.dart';
 import 'features/backup/data/local_backup_file_service.dart';
+import 'features/identity/presentation/device_pairing_page.dart';
 import 'features/chat/presentation/chat_thread_page.dart';
 
 void main() => runApp(const HayChatApp());
@@ -541,7 +542,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const Divider(height: 1),
             _settingsTile(Icons.block_outlined, 'Engellenen kişiler', 'Engel listeni yönet', () => _info('Engellenen kişiler', 'Engelleme servisi henüz bağlı değil.')),
             const Divider(height: 1),
-            _settingsTile(Icons.devices_outlined, 'Bağlı cihazlar', 'Açık oturumları görüntüle', () => _info('Bağlı cihazlar', 'Çoklu cihaz oturum yönetimi sonraki aşamada eklenecek.')),
+            _settingsTile(Icons.devices_outlined, 'Cihazı QR ile eşleştir', 'İmzalı cihaz davetini göster veya tara', _openDevicePairing),
             const Divider(height: 1),
             _settingsTile(Icons.verified_user_outlined, 'Güvenlik merkezi', 'Şifreleme ve güvenlik kontrolleri', () => _info('Güvenlik merkezi', 'Uçtan uca şifreleme entegrasyonu tamamlanmadan sohbetler şifreli olarak tanımlanmayacaktır.')),
           ]),
@@ -609,6 +610,14 @@ class _SettingsPageState extends State<SettingsPage> {
           ]),
         ),
       ],
+    );
+  }
+
+  void _openDevicePairing() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const DevicePairingPage(),
+      ),
     );
   }
 
