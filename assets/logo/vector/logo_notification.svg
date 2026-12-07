@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
- <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M112 164 V340 M112 252 H224 M224 164 V340" stroke-width="54"/>
-  <path d="M394 170 C374 145 344 132 309 132 C244 132 203 179 203 249 C203 317 245 365 309 365 C344 365 374 352 394 328" stroke-width="48"/>
+ <g fill="#FFFFFF">
+  <path d="M90 420 V170 Q90 154 105 144 L164 106 V225 H331 V170 Q331 154 346 144 L407 108 V372 L331 420 V294 H164 V372 Z"/>
+  <circle cx="210" cy="268" r="19"/><circle cx="271" cy="268" r="19"/><circle cx="333" cy="268" r="19"/>
  </g>
- <path d="M286 351 L270 420 L337 365" fill="#FFFFFF"/>
- <g fill="#FFFFFF"><ellipse cx="290" cy="248" rx="15" ry="22"/><ellipse cx="350" cy="248" rx="15" ry="22"/></g>
+ <path d="M438 209 C412 147 349 108 275 108 C174 108 95 175 95 268 C95 349 136 399 207 411 L193 478 L277 411 C363 411 424 374 448 321 H360 C340 341 310 353 276 353 C208 353 162 318 162 268 C162 218 209 173 276 173 C312 173 341 187 361 209 Z" fill="#FFFFFF" fill-rule="evenodd"/>
 </svg>
