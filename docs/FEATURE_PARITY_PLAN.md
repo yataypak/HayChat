@@ -8,7 +8,7 @@ This document records the implementation path for bringing HayChat toward the fe
 - Go HTTP service in `server/main.go`, PostgreSQL connection pool and versioned SQL migrations.
 - Existing schema includes accounts, devices, conversations, memberships, ciphertext message records, per-device outbox rows, refresh-session hashes and phone-verification challenge storage.
 - The chat preview repository is in-memory only. It does not deliver messages to another device.
-- The Go API currently exposes liveness, readiness and metadata endpoints. It does not yet implement registration, login, authenticated WebSocket messaging, media delivery, push or calls.
+- The Go API now implements username/password registration and login, rotating refresh tokens, logout, HS256 access-token validation and a protected account profile endpoint. It still does not implement authenticated WebSocket messaging, media delivery, push or calls.
 - End-to-end encryption is not implemented. The existence of ciphertext-oriented database columns is not proof of encryption.
 
 ## Architecture decision
@@ -68,10 +68,10 @@ Acceptance: call and push behavior is tested on real Android devices and operati
 
 ## Immediate engineering priorities
 
-1. Inspect and test the current API and migration runner before adding new routes.
-2. Complete phone challenge request/verify and session issuance as one cohesive, testable server milestone.
-3. Connect Flutter login and device registration to the API using secure token storage.
-4. Only then connect WebSocket delivery and the durable outbox.
+1. Complete rate limiting, password recovery and device/session listing plus revocation; protect every private endpoint with the access-token middleware.
+2. Connect Flutter registration/login and device registration to the API using secure platform token storage.
+3. Add authenticated WebSocket delivery and durable outbox acknowledgements/reconnect sync.
+4. Integrate a reviewed E2EE protocol before exposing encrypted-chat claims.
 5. Keep demo/local preview data visibly separate from production conversations.
 
 ## Explicit non-goals
@@ -84,4 +84,4 @@ Acceptance: call and push behavior is tested on real Android devices and operati
 
 ## Current status
 
-This file is an engineering plan, not a claim that the listed milestones are already implemented. The next code change should implement and test Milestone 1 against the existing schema, without changing the default branch until the branch passes CI and review.
+This file is an engineering plan, not a claim that the listed milestones are already implemented. Username-first registration/login, refresh rotation and access-token validation are implemented on the feature branch. Rate limiting, recovery and device management remain part of Milestone 1. Do not change the default branch until the feature branch passes CI and review.
