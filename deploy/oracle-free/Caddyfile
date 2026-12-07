@@ -1,0 +1,8 @@
+{$HAYCHAT_DOMAIN} {
+    encode zstd gzip
+    reverse_proxy synapse:8008 {
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+        header_up Host {host}
+    }
+}
