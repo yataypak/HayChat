@@ -98,6 +98,26 @@ class _IntroPagePresenterState extends State<IntroPagePresenter> {
     }
   }
 
+  void _createAccount() {
+    final presetHomeserver = AppSettings.presetHomeserver.value;
+    if (presetHomeserver.isEmpty) {
+      context.go('${GoRouterState.of(context).uri.path}/sign_up');
+      return;
+    }
+
+    connectToHomeserverFlow(
+      PublicHomeserverData(name: presetHomeserver),
+      context,
+      (snapshot) {
+        if (!mounted) return;
+        setState(() {
+          isLoading = snapshot.connectionState == ConnectionState.waiting;
+        });
+      },
+      true,
+    );
+  }
+
   void _login() {
     final presetHomeserver = AppSettings.presetHomeserver.value;
     if (presetHomeserver.isEmpty) {
@@ -123,6 +143,7 @@ class _IntroPagePresenterState extends State<IntroPagePresenter> {
           ? null
           : AppSettings.welcomeText.value,
       login: _login,
+      createAccount: _createAccount,
     );
   }
 }

@@ -16,7 +16,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 class IntroPage extends StatelessWidget {
   final bool isLoading, hasPresetHomeserver;
   final String? loggingInToHomeserver, welcomeText;
-  final VoidCallback login;
+  final VoidCallback login, createAccount;
 
   const IntroPage({
     required this.isLoading,
@@ -25,6 +25,7 @@ class IntroPage extends StatelessWidget {
     required this.hasPresetHomeserver,
     required this.welcomeText,
     required this.login,
+    required this.createAccount,
   });
 
   @override
@@ -144,17 +145,14 @@ class IntroPage extends StatelessWidget {
                               mainAxisSize: .min,
                               crossAxisAlignment: .stretch,
                               children: [
-                                if (!hasPresetHomeserver)
-                                  ElevatedButton(
+                                ElevatedButton(
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor:
                                           theme.colorScheme.secondary,
                                       foregroundColor:
                                           theme.colorScheme.onSecondary,
                                     ),
-                                    onPressed: () => context.go(
-                                      '${GoRouterState.of(context).uri.path}/sign_up',
-                                    ),
+                                    onPressed: createAccount,
                                     child: Text(
                                       L10n.of(context).createNewAccount,
                                     ),

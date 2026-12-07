@@ -60,7 +60,9 @@ jobs:
       # Phone/tablet builds only: split ARM architectures to avoid a large
       # universal APK that bundles both CPU architectures together.
       - name: Build optimized ARM phone and tablet APKs
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+        env:
+          HAYCHAT_HOMESERVER: ${{ vars.HAYCHAT_HOMESERVER }}
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define=HAYCHAT_HOMESERVER="$HAYCHAT_HOMESERVER"
 
       - name: Upload phone and tablet APKs
         uses: actions/upload-artifact@v4
