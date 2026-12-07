@@ -244,7 +244,7 @@ class _MessageBubble extends StatelessWidget {
               Wrap(spacing: 4, runSpacing: 3, children: message.reactions.entries.map((entry) => Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(color: colors.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(12)),
-                child: Text('\u0024{entry.key} \u0024{entry.value.length}', style: Theme.of(context).textTheme.labelSmall),
+                child: Text('${entry.key} ${entry.value.length}', style: Theme.of(context).textTheme.labelSmall),
               )).toList()),
             ],
             const SizedBox(height: 3),
