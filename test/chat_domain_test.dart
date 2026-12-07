@@ -44,6 +44,18 @@ void main() {
       expect(restored.reactions['❤️'], ['u-4']);
     });
 
+    test('round trips reply-to-message reference', () {
+      final message = ChatMessage(
+        id: 'm-reply', conversationId: 'c-1', senderId: 'u-1',
+        kind: MessageKind.text, text: 'Buna yanıt',
+        createdAt: DateTime.utc(2026, 12, 7),
+        deliveryState: MessageDeliveryState.pending,
+        replyToMessageId: 'm-original',
+      );
+      final restored = ChatMessage.fromJson(message.toJson());
+      expect(restored.replyToMessageId, 'm-original');
+    });
+
     test('rejects invalid required fields', () {
       expect(
         () => ChatMessage.fromJson({'id': 'm-1'}),
