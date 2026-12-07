@@ -57,6 +57,21 @@ class SignInViewModel extends ValueNotifier<SignInState> {
   Future<void> refreshPublicHomeservers() async {
     notifyListeners();
     value.publicHomeservers = AsyncSnapshot.waiting();
+    final presetHomeserver = AppSettings.presetHomeserver.value.trim();
+    if (presetHomeserver.isNotEmpty) {
+      final configuredHomeserver = PublicHomeserverData(
+        name: presetHomeserver,
+        regMethod: 'preset',
+      );
+      value.selectedHomeserver = configuredHomeserver;
+      value.publicHomeservers = AsyncSnapshot.withData(
+        ConnectionState.done,
+        [configuredHomeserver],
+      );
+      _filterHomeservers();
+      return;
+    }
+
     final defaultHomeserverData = PublicHomeserverData(
       name: AppSettings.defaultHomeserver.value,
     );
