@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
+import '../../identity/data/device_identity_service.dart';
+
 /// Manual out-of-band WebRTC signaling for direct device-to-device data links.
 ///
 /// Offer/answer JSON must be exchanged by the users (for example by copy/paste).
@@ -12,8 +14,10 @@ class WebRtcDataLink {
   WebRtcDataLink({
     Map<String, dynamic>? configuration,
     Duration gatheringTimeout = const Duration(seconds: 25),
+    DeviceIdentityService? identity,
   })  : _configuration = configuration ?? _defaultConfiguration,
-        _gatheringTimeout = gatheringTimeout;
+        _gatheringTimeout = gatheringTimeout,
+        _identity = identity ?? DeviceIdentityService();
 
   static const Map<String, dynamic> _defaultConfiguration = {
     'iceServers': [
@@ -24,6 +28,7 @@ class WebRtcDataLink {
 
   final Map<String, dynamic> _configuration;
   final Duration _gatheringTimeout;
+  final DeviceIdentityService _identity;
   RTCPeerConnection? _peer;
   RTCDataChannel? _channel;
   final _incoming = StreamController<String>.broadcast();
@@ -49,33 +54,53 @@ class WebRtcDataLink {
     await _waitForIceGathering(peer);
     final local = await peer.getLocalDescription();
     if (local?.sdp == null) throw StateError('WebRTC offer is empty');
-    return _encodeSignal('offer', local!);
+    return _identity.createSignedWebRtcSignal(
+      role: 'offer',
+      sdp: local!.sdp!,
+    );
   }
 
-  Future<String> acceptOffer(String encodedOffer) async {
+  Future<String> acceptOffer(
+    String encodedOffer, {
+    required String expectedDeviceId,
+  }) async {
     await _reset();
-    final signal = _decodeSignal(encodedOffer, expectedType: 'offer');
+    final signal = await SignedWebRtcSignalCodec.verify(
+      encodedOffer,
+      expectedDeviceId: expectedDeviceId,
+      expectedRole: 'offer',
+    );
     final peer = await createPeerConnection(_configuration);
     _peer = peer;
     _bindPeer(peer);
     peer.onDataChannel = _bindChannel;
     await peer.setRemoteDescription(
-      RTCSessionDescription(signal.sdp, signal.type),
+      RTCSessionDescription(signal.sdp, signal.role),
     );
     final answer = await peer.createAnswer();
     await peer.setLocalDescription(answer);
     await _waitForIceGathering(peer);
     final local = await peer.getLocalDescription();
     if (local?.sdp == null) throw StateError('WebRTC answer is empty');
-    return _encodeSignal('answer', local!);
+    return _identity.createSignedWebRtcSignal(
+      role: 'answer',
+      sdp: local!.sdp!,
+    );
   }
 
-  Future<void> acceptAnswer(String encodedAnswer) async {
+  Future<void> acceptAnswer(
+    String encodedAnswer, {
+    required String expectedDeviceId,
+  }) async {
     final peer = _peer;
     if (peer == null) throw StateError('Create an offer before applying an answer');
-    final signal = _decodeSignal(encodedAnswer, expectedType: 'answer');
+    final signal = await SignedWebRtcSignalCodec.verify(
+      encodedAnswer,
+      expectedDeviceId: expectedDeviceId,
+      expectedRole: 'answer',
+    );
     await peer.setRemoteDescription(
-      RTCSessionDescription(signal.sdp, signal.type),
+      RTCSessionDescription(signal.sdp, signal.role),
     );
   }
 
@@ -126,47 +151,6 @@ class WebRtcDataLink {
       completer.complete();
     }
     await completer.future.timeout(_gatheringTimeout);
-  }
-
-  String _encodeSignal(String role, RTCSessionDescription description) {
-    final sdp = description.sdp;
-    if (sdp == null || sdp.length > 65536) {
-      throw const FormatException('WebRTC signaling payload is too large');
-    }
-    return jsonEncode({
-      'format': 'haychat-webrtc-signal',
-      'version': 1,
-      'role': role,
-      'type': description.type,
-      'sdp': sdp,
-    });
-  }
-
-  _Signal _decodeSignal(String encoded, {required String expectedType}) {
-    if (encoded.length > 100000) {
-      throw const FormatException('WebRTC signaling payload is too large');
-    }
-    try {
-      final decoded = jsonDecode(encoded);
-      if (decoded is! Map<String, dynamic> ||
-          decoded['format'] != 'haychat-webrtc-signal' ||
-          decoded['version'] != 1 ||
-          decoded['role'] != expectedType ||
-          decoded['type'] != expectedType ||
-          decoded['sdp'] is! String ||
-          (decoded['sdp'] as String).isEmpty ||
-          (decoded['sdp'] as String).length > 65536) {
-        throw const FormatException('Invalid WebRTC signaling payload');
-      }
-      return _Signal(
-        type: decoded['type'] as String,
-        sdp: decoded['sdp'] as String,
-      );
-    } on FormatException {
-      rethrow;
-    } catch (_) {
-      throw const FormatException('Malformed WebRTC signaling payload');
-    }
   }
 
   Future<void> _reset() async {
