@@ -20,7 +20,7 @@ const light = {
 	strokeDark: '#6C727A',
 	strokeExtraDark: '#2F343D',
 	strokeExtraLightHighlight: '#D1EBFE',
-	strokeHighlight: '#156FF5',
+	strokeHighlight: '#087EA4',
 	strokeExtraLightError: '#FFC1C9',
 	strokeError: '#EC0D2A',
 
@@ -31,7 +31,7 @@ const light = {
 	fontSecondaryInfo: '#6C727A',
 	fontDefault: '#2F343D',
 	fontTitlesLabels: '#1F2329',
-	fontInfo: '#095AD2',
+	fontInfo: '#087EA4',
 	fontDanger: '#D40C26',
 	fontPureBlack: '#2F343D',
 	fontPureWhite: '#FFFFFF',
@@ -62,9 +62,9 @@ const light = {
 	userPresenceOffline: '#6C727A',
 	userPresenceDisabled: '#F38C39',
 
-	buttonBackgroundPrimaryDefault: '#156FF5',
-	buttonBackgroundPrimaryPress: '#10529E',
-	buttonBackgroundPrimaryDisabled: '#D1EBFE',
+	buttonBackgroundPrimaryDefault: '#087EA4',
+	buttonBackgroundPrimaryPress: '#06617F',
+	buttonBackgroundPrimaryDisabled: '#C7EAF4',
 
 	buttonBackgroundSecondaryDefault: '#E4E7EA',
 	buttonBackgroundSecondaryPress: '#9EA2A8',
@@ -113,7 +113,7 @@ const dark = {
 	strokeDark: '#9EA2A8',
 	strokeExtraDark: '#CBCED1',
 	strokeExtraLightHighlight: '#D1EBFE',
-	strokeHighlight: '#6292DA',
+	strokeHighlight: '#27C2F4',
 	strokeExtraLightError: '#F49AA6',
 	strokeError: '#BB3E4E',
 
@@ -124,7 +124,7 @@ const dark = {
 	fontSecondaryInfo: '#9EA2A8',
 	fontDefault: '#C1C7D0',
 	fontTitlesLabels: '#F2F3F5',
-	fontInfo: '#739EDE',
+	fontInfo: '#67D7FA',
 	fontDanger: '#D88892',
 	fontPureBlack: '#2F343D',
 	fontPureWhite: '#FFFFFF',
@@ -155,9 +155,9 @@ const dark = {
 	userPresenceOffline: '#8B9098',
 	userPresenceDisabled: '#CC7F42',
 
-	buttonBackgroundPrimaryDefault: '#095AD2',
-	buttonBackgroundPrimaryPress: '#01336B',
-	buttonBackgroundPrimaryDisabled: '#012247',
+	buttonBackgroundPrimaryDefault: '#27C2F4',
+	buttonBackgroundPrimaryPress: '#1599C4',
+	buttonBackgroundPrimaryDisabled: '#16445A',
 
 	buttonBackgroundSecondaryDefault: '#404754',
 	buttonBackgroundSecondaryPress: '#575F70',
@@ -175,7 +175,7 @@ const dark = {
 	buttonBackgroundSuccessPress: '#134937',
 	buttonBackgroundSuccessDisabled: '#1E4B40',
 
-	buttonFontPrimary: '#FFFFFF',
+	buttonFontPrimary: '#0B1530',
 	buttonPrimaryDisabled: '#6C727A',
 	buttonFontSecondary: '#E4E7EA',
 	buttonSecondaryDisabled: '#6C727A',
