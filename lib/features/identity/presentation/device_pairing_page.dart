@@ -32,26 +32,36 @@ class _DevicePairingPageState extends State<DevicePairingPage> {
     try {
       final invitation = await DeviceInvitationCodec.verify(raw);
       if (!mounted) return;
-      await showDialog<void>(
+      final approved = await showDialog<bool>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('İmza doğrulandı'),
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Cihaz imzası doğrulandı'),
           content: SelectableText(
-            'Cihaz kimliği: ${invitation.deviceId}\n\n'
-            'Davet imzası geçerli. Güvenli eşleştirmeyi tamamlamadan önce '
-            'bu cihaz parmak izini karşı tarafla başka bir kanaldan karşılaştır. '
-            'Bu adım henüz P2P bağlantısı kurmaz.',
+            'Cihaz kimliği: ' + invitation.deviceId + '\n\n'
+            'Parmak izini karşı tarafla başka bir kanaldan karşılaştır. '
+            'Onay, cihazın açık anahtarını güvenilir listeye kaydeder; '
+            'tek başına mesajlaşma bağlantısı kurmaz.',
           ),
           actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Vazgeç'),
+            ),
             FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Anladım'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Güvenilir olarak ekle'),
             ),
           ],
         ),
       );
-      if (mounted) {
-        setState(() => _scanMessage = 'Davet doğrulandı; parmak izi karşılaştırması bekleniyor.');
+      if (approved == true) {
+        await _identity.trustDevice(invitation);
+        if (mounted) {
+          setState(() => _scanMessage =
+              'Cihaz güvenilir listeye eklendi: ' + invitation.deviceId);
+        }
+      } else if (mounted) {
+        setState(() => _scanMessage = 'Cihaz eklenmedi.');
       }
     } catch (error) {
       if (mounted) {
