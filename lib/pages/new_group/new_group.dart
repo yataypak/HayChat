@@ -34,6 +34,8 @@ class NewGroup extends StatefulWidget {
 class NewGroupController extends State<NewGroup> {
   TextEditingController nameController = TextEditingController();
 
+  bool get channelMode => widget.channelMode;
+
   bool publicGroup = false;
   bool groupCanBeFound = false;
 
@@ -148,8 +150,8 @@ class NewGroupController extends State<NewGroup> {
 
     try {
       if (nameController.text.trim().isEmpty &&
-          (createGroupType == CreateGroupType.space || widget.channelMode)) {
-        setState(() => error = widget.channelMode
+          (createGroupType == CreateGroupType.space || channelMode)) {
+        setState(() => error = channelMode
             ? L10n.of(context).channelNameRequired
             : L10n.of(context).pleaseFillOut);
         return;
