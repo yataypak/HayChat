@@ -133,18 +133,15 @@ class _HayChatStartupSplashState extends State<HayChatStartupSplash>
                           ),
                         ),
                         const SizedBox(height: 18),
-                        FadeTransition(
-                          opacity: _wordmarkOpacity,
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _BrandDot(delayFactor: 0),
-                              SizedBox(width: 9),
-                              _BrandDot(delayFactor: 0.18),
-                              SizedBox(width: 9),
-                              _BrandDot(delayFactor: 0.36),
-                            ],
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _BrandDot(animation: _controller, begin: 0.54, end: 0.68),
+                            const SizedBox(width: 9),
+                            _BrandDot(animation: _controller, begin: 0.64, end: 0.78),
+                            const SizedBox(width: 9),
+                            _BrandDot(animation: _controller, begin: 0.74, end: 0.88),
+                          ],
                         ),
                         const Spacer(flex: 4),
                         FadeTransition(
@@ -174,18 +171,30 @@ class _HayChatStartupSplashState extends State<HayChatStartupSplash>
 }
 
 class _BrandDot extends StatelessWidget {
-  final double delayFactor;
+  final Animation<double> animation;
+  final double begin;
+  final double end;
 
-  const _BrandDot({required this.delayFactor});
+  const _BrandDot({
+    required this.animation,
+    required this.begin,
+    required this.end,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 6,
-      height: 6,
-      decoration: const BoxDecoration(
-        color: Color(0xFF00BFEF),
-        shape: BoxShape.circle,
+    return FadeTransition(
+      opacity: CurvedAnimation(
+        parent: animation,
+        curve: Interval(begin, end, curve: Curves.easeOut),
+      ),
+      child: Container(
+        width: 6,
+        height: 6,
+        decoration: const BoxDecoration(
+          color: Color(0xFF00BFEF),
+          shape: BoxShape.circle,
+        ),
       ),
     );
   }
