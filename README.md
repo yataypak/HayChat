@@ -10,9 +10,9 @@ HayChat is an Android-first Flutter messaging application prototype with a Turki
 - Chat domain models, serialization, repository contract and a preview repository are implemented under `lib/features/chat/`.
 - A draft WebSocket/API contract is documented in [docs/REALTIME_API.md](docs/REALTIME_API.md).
 - A dependency-free Go API foundation now lives in `server/`, with liveness, explicit not-ready status until storage exists, graceful shutdown, HTTP hardening headers and unit tests. See [docs/BACKEND_STATUS.md](docs/BACKEND_STATUS.md).
-- An initial PostgreSQL schema now defines accounts, devices, conversations, membership, ciphertext-only message records, per-device durable outbox rows and hashed refresh sessions. Local PostgreSQL setup is documented in [server/migrations/README.md](server/migrations/README.md); the API is not connected to this database yet.
-- Argon2id password hashing primitives are implemented and tested; registration/login endpoints are **not yet connected**.
-- Real authentication, server-side message delivery, encrypted persistent storage, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
+- PostgreSQL schema now supports username-first accounts with optional phone numbers, devices, conversations, memberships, ciphertext-only message records, per-device durable outbox rows and hashed refresh sessions.
+- Username/password registration and login, short-lived HS256 access tokens, rotating opaque refresh tokens, and refresh-token logout endpoints are implemented on the Go API. They require PostgreSQL plus a server-only `HAYCHAT_ACCESS_TOKEN_KEY` of at least 32 bytes.
+- Authenticated request middleware, password recovery, rate limiting, server-side message delivery, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
 - Product direction: core messaging must not require paid third-party APIs, SMS or hosted chat services; see the free-first architecture guide.
 
 ## Feature parity implementation
@@ -50,6 +50,8 @@ flutter build apk --release
 Every push to `main` triggers the **Build Android APK** GitHub Actions workflow. The release APK is uploaded as the `haychat-android-release` workflow artifact. Changes under `server/` also trigger the Go API CI workflow (tests, vet and build).
 
 ## Security and configuration
+
+For local backend deployments, set `HAYCHAT_ACCESS_TOKEN_KEY` to a random secret of at least 32 bytes (for example, generate one with `openssl rand -base64 48`). Keep it private and identical across API instances; never commit it. Configure it in the API container environment, not the migration container.
 
 Firebase/push credentials, backend secrets, TURN credentials, signing keys and production endpoints must be configured through secure CI secrets or a protected environment. Never commit private keys or service-account files.
 
