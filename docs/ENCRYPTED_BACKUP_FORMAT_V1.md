@@ -1,15 +1,20 @@
 # Encrypted backup envelope v1
 
-## Status
+## Implementation status
 
-Implemented as a cryptographic format primitive in the Flutter client. It is not
-yet wired to the app's message database, attachment store, export/import screen,
-or cloud-provider adapters. Do not describe the app as having a complete backup
-and restore feature until those integrations and device-level tests exist.
+The Flutter client now has a local encrypted file export/import flow:
 
-## Format
+- The encrypted chat repository exports conversation and message snapshots.
+- A versioned logical payload stores conversations, messages, and selected app settings.
+- The payload is encrypted before the user saves a `.hcb` file.
+- Restore authenticates/decrypts the file, parses and validates its records, shows a replacement preview, and requires explicit confirmation before replacing local chat records.
+- The restore path rejects duplicate conversation/message IDs, orphan messages, unsupported schema versions, malformed records, and payloads over 256 MiB.
 
-The envelope is UTF-8 JSON with the following fixed fields:
+This is a local file backup, not cloud synchronization. It is not yet a complete device migration archive.
+
+## Envelope format
+
+The envelope is UTF-8 JSON with fixed fields:
 
 - format: `haychat-encrypted-backup`
 - version: `1`
@@ -23,6 +28,22 @@ A fixed format-specific associated-data value is authenticated by AES-GCM.
 The KDF parameters are fixed by the version; readers reject unknown values
 rather than trusting attacker-controlled iteration counts.
 
+## Payload scope and limitations
+
+Included:
+- Conversation records and metadata
+- Message records, text, reply references, edits, reactions, and attachment metadata
+- Selected settings currently supplied by the settings screen (theme mode)
+
+Not included yet:
+- Actual image, audio, video, and file attachment bytes
+- Account credentials, device private identity keys, and active sessions
+- Provider tokens or cloud backup integrations
+- Incremental/differential backup history
+
+A restored attachment may therefore have metadata without its underlying file.
+The UI must not describe this as a complete media backup.
+
 ## Security and recovery
 
 - The passphrase is never written into the envelope.
@@ -30,14 +51,13 @@ rather than trusting attacker-controlled iteration counts.
 - Wrong passphrases and modified ciphertext/tag fail authentication.
 - The passphrase must contain at least 12 non-whitespace characters.
 - Losing the passphrase means the encrypted archive cannot be recovered.
+- Import is limited to 256 MiB and restore requires user confirmation.
 
-## Important remaining work
+## Remaining work before production
 
-1. Define a complete portable payload manifest and schema migrations.
-2. Export messages, conversations, settings and attachment blobs consistently.
-3. Add a user-visible local export/import flow with restore preview.
-4. Add integrity, truncation, oversized-file and interrupted-export tests.
-5. Add provider adapters only after local export/restore is reliable.
-6. Complete an independent cryptographic and mobile security review before
-   production use. PBKDF2 is the v1 compatibility choice; evaluate a memory-hard
-   KDF such as Argon2id for a future version with explicit format versioning.
+1. Include attachment blobs in a manifest with per-file hashes and size limits.
+2. Add transactional restore/rollback and a restore-to-new-profile option.
+3. Add interrupted-write, truncation, corrupted-payload, and device-level round-trip tests.
+4. Add OS-backed provider adapters (WebDAV/Nextcloud, Drive, Dropbox, OneDrive) only after local archives are robust.
+5. Complete independent cryptographic and mobile security review.
+6. Consider a memory-hard KDF such as Argon2id for a future explicitly versioned envelope.
