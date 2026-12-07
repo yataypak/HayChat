@@ -47,7 +47,7 @@ for name, source in [
     ("logo_mono.png", monochrome),
     ("logo_standalone.png", wordmark),
 ]:
-    save_like(ROOT / "assets/logo/img" / name, source, (1024, 1024), contain=name != "logo_standalone.png")
+    save_like(ROOT / "assets/logo/img" / name, source, (1024, 1024), contain=name in ("logo_foreground.png", "logo_mono.png", "logo_standalone.png"))
 
 save_like(ROOT / "assets/logo/mini/logo_mini.png", logo, (256, 256))
 save_like(ROOT / "assets/logo/mini/logo_font_mini.png", wordmark, (560, 256), contain=True)
