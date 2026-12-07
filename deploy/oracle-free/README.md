@@ -58,3 +58,18 @@ docker compose logs -f synapse caddy
 - Confirm federation, client login, message delivery, encrypted rooms, media upload/download and restore procedures from a second network/device.
 
 This stack is a deployment foundation only. It does not by itself finish the HayChat rebrand, FluffyChat source migration, mobile APK build, push setup, TURN setup, or a production security review.
+
+
+## GitHub Actions deployment
+
+After the first VM bootstrap and after creating `.env` plus `synapse/homeserver.yaml` on the VM, add these repository Actions secrets under **Settings → Secrets and variables → Actions**:
+
+- `OCI_HOST`: reserved public IPv4 address
+- `OCI_USER`: SSH user on the VM
+- `OCI_SSH_PRIVATE_KEY`: private SSH key used by GitHub Actions
+- `OCI_SSH_KNOWN_HOSTS`: verified SSH host-key line for that VM (obtain and verify it from a trusted channel; do not blindly trust an unverified `ssh-keyscan` result)
+- `OCI_DEPLOY_PATH`: absolute deployment directory on the VM
+
+Then open **Actions → Deploy HayChat public server → Run workflow**. The workflow copies the Compose/Caddy deployment files and restarts the containers. It deliberately does not overwrite the VM's `.env` or Synapse data/configuration directory.
+
+Never place these secrets in source files or commit them. GitHub Actions cannot provision the OCI tenancy or create the VM; the account owner must complete that one-time provider setup.
