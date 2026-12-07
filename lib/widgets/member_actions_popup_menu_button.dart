@@ -41,6 +41,10 @@ Future<void> showMemberActionsPopupMenu({
   );
 
   const defaultPowerLevels = {0, 50, 100, 9007199254740991};
+  final ownPowerLevel = user.room.ownPowerLevel.level;
+  final canGrantAdmin = user.canChangeUserPowerLevel && ownPowerLevel >= 100;
+  final canGrantModerator =
+      user.canChangeUserPowerLevel && ownPowerLevel >= 50;
 
   final action = await showMenu<_MemberActions>(
     context: context,
@@ -86,7 +90,7 @@ Future<void> showMemberActionsPopupMenu({
           ),
         ),
       if (user.canChangeUserPowerLevel) ...[
-        if (user.powerLevel.level < 100)
+        if (canGrantAdmin && user.powerLevel.level < 100)
           PopupMenuItem(
             value: _MemberActions.makeAdmin,
             child: Row(
@@ -97,7 +101,7 @@ Future<void> showMemberActionsPopupMenu({
               ],
             ),
           ),
-        if (user.powerLevel.level < 50)
+        if (canGrantModerator && user.powerLevel.level < 50)
           PopupMenuItem(
             value: _MemberActions.makeModerator,
             child: Row(
@@ -229,6 +233,11 @@ Future<void> showMemberActionsPopupMenu({
       );
       if (power == null) return;
       if (!context.mounted) return;
+      if (!user.canChangeUserPowerLevel ||
+          power > user.room.ownPowerLevel.level ||
+          user.powerLevel.level >= user.room.ownPowerLevel.level) {
+        return;
+      }
       if (power >= 100) {
         final consent = await showOkCancelAlertDialog(
           context: context,
@@ -328,6 +337,11 @@ Future<void> showMemberActionsPopupMenu({
         );
       }
     case _MemberActions.makeAdmin:
+      if (!user.canChangeUserPowerLevel ||
+          user.room.ownPowerLevel.level < 100 ||
+          user.powerLevel.level >= 100) {
+        return;
+      }
       if (user.room.ownPowerLevel.level <= 100) {
         final consent = await showOkCancelAlertDialog(
           context: context,
@@ -342,12 +356,18 @@ Future<void> showMemberActionsPopupMenu({
         future: () => user.setPower(100),
       );
     case _MemberActions.makeModerator:
+      if (!user.canChangeUserPowerLevel ||
+          user.room.ownPowerLevel.level < 50 ||
+          user.powerLevel.level >= 50) {
+        return;
+      }
       await showFutureLoadingDialog(
         context: context,
         future: () => user.setPower(50),
       );
     case _MemberActions.removeAdmin:
     case _MemberActions.removeModerator:
+      if (!user.canChangeUserPowerLevel) return;
       final defaultUserLevel =
           user.room
               .getState(EventTypes.RoomPowerLevels)
