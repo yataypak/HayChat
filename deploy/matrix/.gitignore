@@ -1,6 +1,0 @@
-.env
-synapse-data/
-postgres-data/
-caddy-data/
-caddy-config/
-*.signing.key
