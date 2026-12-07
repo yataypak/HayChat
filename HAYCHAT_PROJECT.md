@@ -21,11 +21,14 @@
 - Messages queued on the sender are delivered when a peer reconnects; guaranteed delivery while every device is offline is not promised.
 - Family roster and channel membership changes must be authenticated and rotate relevant encryption keys.
 
-## Existing codebase constraint
-- The current Flutter client is derived from FluffyChat and uses Matrix SDK rooms, spaces, login, and sync. These features require a Matrix homeserver.
-- Therefore, removing server deployment files or a build-time URL does NOT make the current app serverless.
-- Keep the existing Matrix path intact during migration. Implement and test a separate P2P transport first, then migrate messaging, channels, membership, and login to it.
-- Never silently use a public Matrix homeserver as a fallback.
+## Selected existing P2P software foundation: Jami
+- Adopt the existing Jami/libjami communication engine instead of inventing a new transport or deploying a Matrix homeserver.
+- Jami provides distributed peer discovery, encrypted peer connections, group conversations (swarms), file transfer, and Android/Android TV clients.
+- The preferred implementation route is to evaluate and adapt the maintained Jami Android client and its libjami/JNI layer as the native communication foundation. Keep HayChat branding and build the family-focused interface on top.
+- Do not assume the current Flutter/FluffyChat Matrix SDK can simply be switched to Jami. The Matrix login/rooms/sync path must be replaced; the Jami daemon is a separate native subsystem.
+- Do not use JAMS or any hosted account-management service for the family MVP. Do not silently fall back to a public Matrix homeserver.
+- Jami's group conversations are the starting point for family groups. HayChat announcement/discussion channel roles and family-admin controls must be implemented and tested at the UI and authorization layer; do not claim these exist natively in Jami.
+- Review Jami GPL-3.0-or-later obligations and compatibility with the existing AGPL-3.0-or-later-derived code before distributing a combined build.
 
 ## Channels and communities product behavior
 - Preserve the existing family community and channel UX.
