@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'features/chat/data/demo_chat_repository.dart';
+import 'features/chat/data/encrypted_chat_repository.dart';
+import 'features/chat/domain/conversation.dart';
+import 'features/backup/data/backup_document.dart';
+import 'features/backup/data/local_backup_file_service.dart';
 import 'features/chat/presentation/chat_thread_page.dart';
 
 void main() => runApp(const HayChatApp());
@@ -84,15 +87,9 @@ class HayChatHome extends StatefulWidget {
 class _HayChatHomeState extends State<HayChatHome> {
   int _tab = 0;
   final _searchController = TextEditingController();
-  final _chatRepository = DemoChatRepository();
+  final _chatRepository = EncryptedChatRepository();
 
-  static const _chats = [
-    _Chat('HayChat Ekibi', 'Yeni özellikler yakında burada!', '09:42', 'H', 3, 'demo-team'),
-    _Chat('Ayşe', 'Fotoğrafları gönderdim 🙂', '08:56', 'A', 0, 'demo-ayse'),
-    _Chat('Mehmet', 'Tamamdır, görüşürüz.', 'Dün', 'M', 0, 'demo-mehmet'),
-    _Chat('Yazılım Topluluğu', 'Ali: Harika olmuş 🚀', 'Dün', 'Y', 12),
-    _Chat('Aile', 'Akşam kaçta geliyorsun?', 'Pzt', 'A', 1),
-  ];
+
 
   @override
   void dispose() {
@@ -120,6 +117,7 @@ class _HayChatHomeState extends State<HayChatHome> {
       SettingsPage(
         themeMode: widget.themeMode,
         onThemeChanged: widget.onThemeChanged,
+        repository: _chatRepository,
       ),
     ];
 
@@ -213,60 +211,142 @@ class _HayChatHomeState extends State<HayChatHome> {
           ),
         ),
         Expanded(
-          child: Builder(builder: (context) {
-            final filtered = _chats.where((chat) => chat.name.toLowerCase().contains(_searchController.text.toLowerCase())).toList();
-            if (filtered.isEmpty) {
-              return const Center(child: Text('Aramanla eşleşen sohbet yok.'));
-            }
-            return ListView.separated(
-              itemCount: filtered.length,
-              separatorBuilder: (_, __) => const Divider(height: 1, indent: 82),
-              itemBuilder: (context, index) {
-                final chat = filtered[index];
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-                  leading: CircleAvatar(
-                    radius: 26,
-                    backgroundColor: const Color(0xFFE0F1EC),
-                    child: Text(chat.initial, style: const TextStyle(color: Color(0xFF087F67), fontWeight: FontWeight.bold)),
-                  ),
-                  title: Text(chat.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(chat.message, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  trailing: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(chat.time, style: Theme.of(context).textTheme.labelSmall),
-                      const SizedBox(height: 6),
-                      if (chat.unread > 0)
-                        CircleAvatar(
-                          radius: 10,
-                          backgroundColor: const Color(0xFF087F67),
-                          child: Text('${chat.unread}', style: const TextStyle(color: Colors.white, fontSize: 10)),
+          child: StreamBuilder<List<Conversation>>(
+            stream: _chatRepository.watchConversations(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Center(child: Text('Şifreli sohbet kasası açılamadı.'));
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final query = _searchController.text.trim().toLowerCase();
+              final conversations = snapshot.data!
+                  .where((item) => item.title.toLowerCase().contains(query))
+                  .toList();
+              if (conversations.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.forum_outlined, size: 48),
+                        const SizedBox(height: 12),
+                        Text(query.isEmpty ? 'Henüz sohbetin yok' : 'Aramanla eşleşen sohbet yok'),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Yeni sohbet oluşturabilir veya ileride QR davetiyle güvenli cihaz eşleştirebilirsin.',
+                          textAlign: TextAlign.center,
                         ),
-                    ],
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          onPressed: _showNewChatInfo,
+                          icon: const Icon(Icons.add),
+                          label: const Text('Sohbet oluştur'),
+                        ),
+                      ],
+                    ),
                   ),
-                  onTap: chat.conversationId == null
-                      ? () => _showInfo(chat.name, 'Bu sohbet örnek liste kaydıdır; henüz mesaj akışına bağlı değildir.')
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ChatThreadPage(
-                                conversationId: chat.conversationId!,
-                                title: chat.name,
-                                repository: _chatRepository,
-                              ),
-                            ),
-                          ),
                 );
-              },
-            );
-          }),
+              }
+              return ListView.separated(
+                itemCount: conversations.length,
+                separatorBuilder: (_, __) => const Divider(height: 1, indent: 82),
+                itemBuilder: (context, index) {
+                  final chat = conversations[index];
+                  final last = chat.lastMessage;
+                  final subtitle = last?.text ?? 'Henüz mesaj yok';
+                  final time = chat.updatedAt.toLocal();
+                  final clock = '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+                  return ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                    leading: CircleAvatar(
+                      radius: 26,
+                      backgroundColor: const Color(0xFFE0F1EC),
+                      child: Text(
+                        chat.title.isEmpty ? '?' : chat.title.characters.first.toUpperCase(),
+                        style: const TextStyle(color: Color(0xFF087F67), fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    title: Text(chat.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    trailing: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(clock, style: Theme.of(context).textTheme.labelSmall),
+                        const SizedBox(height: 6),
+                        if (chat.unreadCount > 0)
+                          CircleAvatar(
+                            radius: 10,
+                            backgroundColor: const Color(0xFF087F67),
+                            child: Text('${chat.unreadCount}', style: const TextStyle(color: Colors.white, fontSize: 10)),
+                          ),
+                      ],
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChatThreadPage(
+                          conversationId: chat.id,
+                          title: chat.title,
+                          repository: _chatRepository,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ],
     );
   }
 
-  void _showNewChatInfo() => _showInfo('Yeni sohbet', 'Kişi arama ve güvenli sohbet başlatma, hesap ve kişi servisi eklendiğinde etkinleştirilecek.');
+  Future<void> _showNewChatInfo() async {
+    final controller = TextEditingController();
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Yeni sohbet'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Sohbet adı', hintText: 'Örn. Ayşe'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Vazgeç')),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+            child: const Text('Oluştur'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (title == null || title.trim().isEmpty || !mounted) return;
+    final id = 'local-${DateTime.now().microsecondsSinceEpoch}';
+    await _chatRepository.addConversation(
+      id: id,
+      kind: ConversationKind.direct,
+      title: title.trim(),
+      memberIds: const ['local-user', 'unverified-peer'],
+    );
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatThreadPage(
+          conversationId: id,
+          title: title.trim(),
+          repository: _chatRepository,
+        ),
+      ),
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Sohbet cihazına kaydedildi. Karşı tarafa mesaj iletimi henüz etkin değil.')),
+    );
+  }
 
   void _showInfo(String title, String message) {
     showDialog<void>(
@@ -343,9 +423,10 @@ class _FeaturePage extends StatelessWidget {
 }
 
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, required this.themeMode, required this.onThemeChanged});
+  const SettingsPage({super.key, required this.themeMode, required this.onThemeChanged, required this.repository});
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode> onThemeChanged;
+  final EncryptedChatRepository repository;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -514,7 +595,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const Divider(height: 1),
             _settingsTile(Icons.storage_outlined, 'Depolama yönetimi', 'Medya ve önbellek kullanımını incele', () => _info('Depolama yönetimi', 'Sohbet bazlı medya temizliği ve güvenli önbellek yönetimi depolama katmanı eklendiğinde açılacak.')),
             const Divider(height: 1),
-            _settingsTile(Icons.backup_outlined, 'Şifreli yedekleme', 'Yedek oluşturma ve geri yükleme', () => _info('Şifreli yedekleme', 'Yedekler yalnızca uçtan uca şifreleme ve kurtarma anahtarı tasarımı tamamlandıktan sonra etkinleştirilecek.')),
+            _settingsTile(Icons.backup_outlined, 'Şifreli yedekleme', 'Dosyaya yedekle veya dosyadan geri yükle', _openBackup),
           ]),
         ),
         const _SettingsHeader('YARDIM VE UYGULAMA'),
@@ -529,6 +610,128 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
       ],
     );
+  }
+
+  Future<void> _openBackup() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.upload_file_outlined),
+              title: const Text('Şifreli yedek oluştur'),
+              subtitle: const Text('Yedeği cihazına dosya olarak kaydet'),
+              onTap: () => Navigator.pop(context, 'export'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.restore_outlined),
+              title: const Text('Yedekten geri yükle'),
+              subtitle: const Text('Daha önce oluşturduğun .hcb dosyasını seç'),
+              onTap: () => Navigator.pop(context, 'import'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final password = TextEditingController();
+    final confirm = TextEditingController();
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(choice == 'export' ? 'Yedekleme parolası' : 'Yedek kurtarma parolası'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: password,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'En az 12 karakter'),
+            ),
+            if (choice == 'export')
+              TextField(
+                controller: confirm,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Parolayı tekrar gir'),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('İptal')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Devam')),
+        ],
+      ),
+    );
+    if (accepted != true || !mounted) {
+      password.dispose();
+      confirm.dispose();
+      return;
+    }
+    try {
+      if (password.text.trim().length < 12) {
+        throw ArgumentError('Yedekleme parolası en az 12 karakter olmalı.');
+      }
+      final service = LocalBackupFileService();
+      if (choice == 'export') {
+        if (password.text != confirm.text) {
+          throw ArgumentError('Parolalar eşleşmiyor.');
+        }
+        final snapshot = await widget.repository.exportSnapshot();
+        final document = HayChatBackupDocument(
+          exportedAt: DateTime.now().toUtc(),
+          conversations: snapshot.conversations,
+          messages: snapshot.messages,
+          settings: {'themeMode': widget.themeMode.name},
+        );
+        final saved = await service.exportEncrypted(
+          payload: document.encode(),
+          passphrase: password.text,
+        );
+        if (saved && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Şifreli yedek oluşturuldu. ${snapshot.conversations.length} sohbet, ${snapshot.messages.length} mesaj.')),
+          );
+        }
+      } else {
+        final payload = await service.importEncrypted(passphrase: password.text);
+        if (payload == null) return;
+        final document = HayChatBackupDocument.decode(payload);
+        if (!mounted) return;
+        final replace = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Yedeği geri yükle?'),
+            content: Text(
+              '${document.conversations.length} sohbet ve ${document.messages.length} mesaj geri yüklenecek. Mevcut sohbet verilerinin üzerine yazılacak.',
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('İptal')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Geri yükle')),
+            ],
+          ),
+        );
+        if (replace == true) {
+          await widget.repository.restoreSnapshot(document);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Yedek bu cihaza geri yüklendi.')),
+            );
+          }
+        }
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Yedekleme işlemi başarısız: $error')),
+        );
+      }
+    } finally {
+      password.dispose();
+      confirm.dispose();
+    }
   }
 
   String _themeLabel(ThemeMode mode) {
