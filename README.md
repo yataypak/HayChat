@@ -19,8 +19,9 @@ Backups are designed to be portable and user-controlled: local encrypted archive
 - Local conversations and messages are persisted as authenticated ciphertext; the data key is held in Android secure storage. This is at-rest protection, not end-to-end encryption.
 - Manual local backup/export and restore are connected to the encrypted chat repository. The archive uses a versioned AES-256-GCM envelope and a user recovery passphrase. Attachments and most app settings are not yet included.
 - Ed25519 device identities and signed QR invitations are implemented with signature/fingerprint verification. The QR flow does not yet establish a peer connection; users must compare fingerprints out-of-band.
-- Direct peer-to-peer transport, production E2EE, peer discovery, calls and reliable background notifications are **not yet implemented**.
-- Google Drive, OneDrive, Dropbox and WebDAV/Nextcloud cloud backup adapters are **not yet implemented**.
+- A diagnostic direct WebRTC data-channel prototype supports manual SDP offer/answer exchange and test text. It is not connected to chat delivery and must not carry private content until identity-bound app-level E2EE is implemented.
+- QR invitations and WebRTC sessions are not yet cryptographically bound to one another. Peer discovery, TURN fallback, store-and-forward, calls and reliable background notifications are **not yet implemented**.
+- Local backup export uses the Android system document picker; a cloud storage app can be selected if it exposes a document provider on that device. Dedicated Google Drive, OneDrive, Dropbox and WebDAV/Nextcloud API adapters and scheduled sync are **not yet implemented**.
 
 ## Open-source license
 
