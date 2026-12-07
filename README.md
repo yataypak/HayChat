@@ -24,8 +24,8 @@ HayChat; özel sohbetleri, grup konuşmalarını, kanalları ve toplulukları te
 
 - Ad: **HayChat**
 - Slogan: **Özgürce konuş. Güvende kal.**
-- Ana renk: lacivert `#0B1530`
-- Vurgu rengi: camgöbeği `#27C2F4`
+- Ana renk: lacivert `#00102B`
+- Vurgu rengi: camgöbeği `#00BFEF`
 - Logo: konuşma balonuna entegre, iç içe geçmiş HC işareti.
 - Görsel dil: sade, yumuşak, profesyonel ve tamamen düz 2D. 3D, kabartma, metalik efekt veya gölge kullanılmaz.
 
