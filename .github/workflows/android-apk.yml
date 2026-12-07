@@ -1,4 +1,4 @@
-name: HayChat Android APK
+name: HayChat Phone & Tablet APK
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build HayChat Android APKs
+    name: Build HayChat for Android phones and tablets
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -54,39 +54,15 @@ jobs:
       - name: Run Flutter static analysis
         run: flutter analyze
 
-      # Keep the universal debug build as a fallback while publishing smaller
-      # device-specific packages for Android phones, tablets and TV boxes.
-      - name: Build universal debug APK (fallback)
-        run: flutter build apk --debug
-
-      - name: Upload universal debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: haychat-android-universal-debug
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Build split ARM debug APKs
-        run: flutter build apk --debug --split-per-abi --target-platform android-arm,android-arm64
-
-      - name: Upload split ARM debug APKs
-        uses: actions/upload-artifact@v4
-        with:
-          name: haychat-android-arm-split-debug
-          path: |
-            build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
-            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Build optimized split ARM release APKs
+      # Phone/tablet builds only: split ARM architectures to avoid a large
+      # universal APK that bundles both CPU architectures together.
+      - name: Build optimized ARM phone and tablet APKs
         run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 
-      - name: Upload optimized split ARM release APKs
+      - name: Upload phone and tablet APKs
         uses: actions/upload-artifact@v4
         with:
-          name: haychat-android-arm-split-release-test
+          name: haychat-android-phone-tablet-release
           path: |
             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
