@@ -2873,5 +2873,6 @@
     "announcementChannelDescription": "Only admins and moderators can post. Members can follow announcements and react.",
     "discussionChannelDescription": "All members can post messages and interact in this channel.",
     "haychatLoginIdentifier": "Email, phone or username",
-    "haychatLoginIdentifierHint": "Enter your email, phone number or username"
+    "haychatLoginIdentifierHint": "Enter your email, phone number or username",
+    "haychatSecureConnection": "Secure connection"
 }
