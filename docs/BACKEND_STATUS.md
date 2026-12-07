@@ -12,6 +12,8 @@ The Go API connects to PostgreSQL through a bounded pgx connection pool. Databas
 - `POST /v1/auth/refresh`: refresh-token rotation; the previous token is invalidated in the same database transaction.
 - `POST /v1/auth/logout`: revokes the presented refresh token.
 - `GET /v1/auth/me`: requires a valid Bearer access token and checks that its account, device and refresh session remain active in PostgreSQL.
+- `GET /v1/auth/sessions`: lists the authenticated account's active sessions with device name, platform, creation/last-seen/expiry metadata and a current-session marker.
+- `POST /v1/auth/sessions/revoke`: revokes one other session or every other session; the current session is deliberately excluded to prevent accidental self-lockout.
 - Embedded, numbered SQL migrations with a dedicated command, advisory lock, atomic application, version history, and SHA-256 checksum verification.
 - Compose starts PostgreSQL, runs migrations as a one-shot service, then starts the API only after migration success.
 - Phone-verification challenge storage: E.164 phone, purpose, keyed 32-byte code digest, expiry, consumption timestamp, maximum attempt count, and hashed request-IP metadata.
@@ -42,7 +44,7 @@ The SQL schema is a data-model foundation, not proof of E2EE. Client key managem
 
 ## Next implementation sequence
 
-1. Add rate limiting, password recovery, device/session listing and revocation controls; apply the auth middleware to every private API route.
+1. Add rate limiting and password recovery; connect the implemented session listing/revocation endpoints to Flutter and apply auth middleware to every private API route.
 2. Keep phone verification as an optional SMS-provider adapter; the core account flow works without it.
 3. Add authenticated WebSocket sessions, durable outbox dispatch, acknowledgements, reconnect cursors, and idempotent message submission.
 4. Integrate an audited end-to-end encryption protocol; do not invent a cryptographic protocol.
