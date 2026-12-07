@@ -65,6 +65,9 @@ func (a api) routes() http.Handler {
 	mux.HandleFunc("/v1/auth/logout", method(http.MethodPost, a.logout))
 	mux.HandleFunc("/v1/devices", method(http.MethodGet, a.requireAuth(a.listDevices)))
 	mux.HandleFunc("/v1/devices/{deviceID}", method(http.MethodDelete, a.requireAuth(a.revokeDevice)))
+	mux.HandleFunc("/v1/conversations", method(http.MethodGet, a.requireAuth(a.listConversations)))
+	mux.HandleFunc("/v1/conversations/{conversationID}/messages", method(http.MethodGet, a.requireAuth(a.listConversationMessages)))
+	mux.HandleFunc("/v1/conversations/{conversationID}/messages", method(http.MethodPost, a.requireAuth(a.sendEncryptedMessage)))
 	mux.HandleFunc("/v1/auth/phone/request", method(http.MethodPost, a.requestPhoneCode))
 	mux.HandleFunc("/v1/auth/phone/verify", method(http.MethodPost, a.verifyPhoneCode))
 	mux.HandleFunc("/v1/meta", method(http.MethodGet, func(w http.ResponseWriter, _ *http.Request) {
