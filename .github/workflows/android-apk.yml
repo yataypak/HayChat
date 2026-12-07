@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build HayChat Android ARM64 APK
+    name: Build HayChat Android universal APK
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -44,13 +44,13 @@ jobs:
       - name: Run Flutter static analysis
         run: flutter analyze
 
-      - name: Build installable Android ARM64 APK
-        run: flutter build apk --debug --target-platform android-arm64
+      - name: Build installable Android universal APK
+        run: flutter build apk --debug
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: haychat-android-arm64-debug
+          name: haychat-android-universal-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
