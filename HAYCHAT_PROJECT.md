@@ -16,6 +16,7 @@
 - A community is represented by a Matrix Space (`m.space`).
 - A channel is a regular Matrix room linked under its parent Space; it is not a second messaging protocol.
 - Creating a channel enables announcement permissions: ordinary members cannot send message or encrypted-message events, while reactions remain available. The room creator and moderators with sufficient power can publish.
+- Channel creation offers two types: **Announcement** (members can read and react; only authorized moderators/owners can publish) and **Discussion** (members can participate in normal chat). Announcement is the default selection.
 - Channel creation inside a Space and adding/removing child rooms are covered by the existing Spaces integration flow.
 - This client-side permission preset is not a substitute for production homeserver policy. Verify effective power levels against the deployed HayChat homeserver before public launch.
 
