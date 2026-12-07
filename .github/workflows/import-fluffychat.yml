@@ -1,0 +1,77 @@
+name: Import FluffyChat as HayChat base
+
+on:
+  push:
+    branches:
+      - feat/fluffychat-base-import
+    paths:
+      - .github/workflows/import-fluffychat.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: haychat-fluffychat-base-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout HayChat import branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/fluffychat-base-import
+          fetch-depth: 0
+
+      - name: Fetch current FluffyChat source
+        run: git clone --depth 1 --branch main https://github.com/krille-chan/fluffychat.git /tmp/fluffychat
+
+      - name: Replace old prototype with upstream application
+        run: |
+          rsync -a --delete --exclude='.git' --exclude='.github' /tmp/fluffychat/ ./
+
+          cat > HAYCHAT_BASE.md <<'EOF'
+          # HayChat source base
+
+          HayChat is based on the upstream FluffyChat Flutter/Matrix client.
+
+          - Upstream source: https://github.com/krille-chan/fluffychat
+          - Upstream license: GNU AGPL v3 or later; preserve the license and all required notices.
+          - Real multi-device messaging requires a Matrix homeserver.
+          - Preserve upstream protocol, encryption, media, notification, call and migration code unless a change is required and tested.
+          - Do not claim security guarantees beyond the upstream implementation and verified configuration.
+          EOF
+
+          cat > HAYCHAT_BRAND.md <<'EOF'
+          # HayChat brand foundation
+
+          - Product name: HayChat
+          - Turkish tagline: Özgürce konuş. Güvende kal.
+          - Primary navy: #0B1530
+          - Accent cyan: #27C2F4
+          - White: #FFFFFF
+          - Direction: soft, friendly, professional and corporate.
+          - Logo direction: HC letterform integrated with a conversation bubble.
+          - Preserve upstream attribution, license notices and security-related implementation.
+          EOF
+
+          cat > ANDROID_BUILD.md <<'EOF'
+          # HayChat Android build
+
+          The Android app uses Flutter and the upstream FluffyChat build configuration.
+          Build automation is maintained in the HayChat repository workflows.
+          Release signing and store distribution must be configured separately.
+          Never commit signing keys, Firebase credentials or server secrets.
+          EOF
+
+      - name: Commit imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Import upstream FluffyChat application as HayChat base"
+          git push origin HEAD:feat/fluffychat-base-import
