@@ -26,6 +26,7 @@ The Go API connects to PostgreSQL through a bounded pgx connection pool. Databas
 ```sh
 cd server
 export HAYCHAT_DB_PASSWORD='replace-with-a-local-development-secret'
+export HAYCHAT_ACCESS_TOKEN_KEY="$(openssl rand -base64 48)"
 docker compose up --build -d
 docker compose logs -f api
 ```
