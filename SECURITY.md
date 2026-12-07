@@ -1,23 +1,22 @@
+<!--
+SPDX-FileCopyrightText: 2019-Present Christian Kußowski
+SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
+
 # Security Policy
 
-## Supported versions
+If you believe you have discovered a security vulnerability in this project, **do not open a public issue**.
 
-Security fixes are applied to the latest development version on the default branch. Until the project publishes stable releases, no older version is guaranteed to receive security updates.
+To report a security issue responsibly, please go to the Security tab or visit:
 
-## Reporting a vulnerability
+https://github.com/krille-chan/fluffychat/security/advisories/new
 
-Please do not report exploitable vulnerabilities in public issues or discussions.
+The following information can help us address the issue:
 
-Use GitHub's **Private vulnerability reporting** for this repository (the Security tab, if enabled). If private reporting is unavailable, contact the repository maintainers privately through GitHub before disclosing details publicly.
+- Clear steps to reproduce the vulnerability
+- The software version you are using
+- The affected platforms
 
-Include:
-- A concise description and potential impact.
-- Steps to reproduce or a proof of concept that does not access other users' data.
-- Affected commit, release, platform and configuration.
-- Any suggested mitigation, if known.
-
-Please allow maintainers reasonable time to investigate and prepare a fix before public disclosure. Do not include real credentials, personal data, message contents, or third-party secrets in a report.
-
-## Security scope and current limitations
-
-HayChat is currently an early-stage UI prototype. Authentication, server-side messaging, end-to-end encryption, push delivery, media storage and calling are not yet implemented. Do not rely on the current prototype to protect sensitive communications or store production secrets.
+We appreciate your report and will respond as quickly as possible. Please note that this project is maintained by volunteers and is provided without guarantees.

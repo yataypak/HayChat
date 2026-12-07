@@ -1,50 +1,103 @@
-# HayChat
+<!--
+SPDX-FileCopyrightText: 2019-Present Christian Kußowski
+SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
 
-HayChat is an Android-first Flutter messaging application prototype with a Turkish-first interface. The repository is being expanded in staged, testable releases.
+SPDX-License-Identifier: AGPL-3.0-or-later
+-->
 
-## Current repository state
+<img src="https://raw.githubusercontent.com/krille-chan/fluffychat/refs/heads/main/assets/logo/img/banner.png">
 
-- Responsive Flutter navigation for Chats, Communities, Discover and Settings.
-- Interactive local settings foundation: theme mode, privacy preferences, notifications, data usage and accessibility.
-- Sample conversations now open an interactive local preview thread; messages remain in memory for the current app session and are not delivered to another device.
-- Chat domain models, serialization, repository contract and a preview repository are implemented under `lib/features/chat/`.
-- A draft WebSocket/API contract is documented in [docs/REALTIME_API.md](docs/REALTIME_API.md).
-- A dependency-free Go API foundation now lives in `server/`, with liveness, explicit not-ready status until storage exists, graceful shutdown, HTTP hardening headers and unit tests. See [docs/BACKEND_STATUS.md](docs/BACKEND_STATUS.md).
-- An initial PostgreSQL schema now defines accounts, devices, conversations, membership, ciphertext-only message records, per-device durable outbox rows and hashed refresh sessions. Local PostgreSQL setup is documented in [server/migrations/README.md](server/migrations/README.md); the API is not connected to this database yet.
-- Real authentication, server-side message delivery, encrypted persistent storage, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
+[FluffyChat](https://fluffychat.im) is an open source, nonprofit and cute [[matrix](https://matrix.org)] client written in [Flutter](https://flutter.dev). The goal of the app is to create an easy to use instant messenger which is open source and accessible for everyone.
 
-## Open-source license
+### Links:
 
-HayChat is released under the **Apache License 2.0**. You may use, modify, distribute and commercially use the project under the terms of that license. See [LICENSE](LICENSE).
+- 🌐 [[Weblate] Translate FluffyChat into your language](https://hosted.weblate.org/projects/fluffychat/)
+- 🌍 [[m] Join the community](https://matrix.to/#/#fluffy-space:matrix.org)
+- 📰 [[Mastodon] Get updates on social media](https://troet.cafe/@krille)
+- 💝 [[Liberapay] Support FluffyChat development](https://de.liberapay.com/KrilleChritzelius)
 
-Third-party packages and assets retain their own licenses. Their required copyright, attribution and NOTICE information must be preserved. Review each dependency before adding it; the project's license does not automatically relicense third-party components.
+<a href='https://ko-fi.com/krille' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi5.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
 
-## Contributions
+### Screenshots:
 
-Contributions are welcome. Please open an issue before large architectural changes. Pull requests should include tests where practical, explain security implications, and document new third-party dependencies and their licenses.
+<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_mobile.png?raw=true" height="300">
+<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_desktop.png?raw=true" height="300">
 
-## Product and engineering roadmap
+# Features
 
-See [docs/PRODUCT_ROADMAP.md](docs/PRODUCT_ROADMAP.md) for the planned full feature set, security principles, architecture and release milestones.
+- 📩 Send all kinds of messages, images and files
+- 🤙 Video calls with Matrix RTC
+- 🎙️ Voice messages
+- 📍 Location sharing
+- 🔔 Push notifications
+- 💬 Unlimited private and public group chats
+- 📣 Public channels with thousands of participants
+- 🛠️ Feature rich group moderation including all matrix features
+- 🔍 Discover and join public groups
+- 🎨 Material You design
+- 😄 Custom emotes and stickers
+- 🌌 Spaces
+- 🔐 End to end encryption
+- 🔒 Encrypted chat backup
+- 😀 Emoji verification & cross signing
+... and much more.
 
-## Build locally
 
-Install Flutter stable and run:
+# Installation
 
+Please visit the website for installation instructions:
+
+- https://fluffychat.im
+
+# Configuration and Mobile Device Management (MDM)
+
+FluffyChat supports configuration via MDM on Android&iOS (since v2.10.0) and via a config.json file on web. You can see the populated configuration for MDM on Android in this file under `/android/app/src/main/res/xml/app_restrictions.xml`.
+An example configuration can be found in the `config.sample.json` file.
+
+# How to build
+
+1. To build FluffyChat you need [Flutter](https://flutter.dev) and [Rust](https://www.rust-lang.org/tools/install)
+
+2. Clone the repo:
+```
+git clone https://github.com/krille-chan/fluffychat.git
+cd fluffychat
+```
+3. Debug on your platform with: `flutter run`
+
+### Web
+
+* Execute once before run or build:
 ```bash
-flutter create . --platforms=android --org com.haychat.app
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release
+./scripts/prepare-web.sh # To install Vodozemac
 ```
 
-## Android APK
+* Optionally configure by serving a `config.json` at the same path as fluffychat.
+  An example can be found at `config.sample.json`. All values there are optional.
+  **Please only the values, you really need**. If you e.g. only want
+  to change the default homeserver, then only modify the `defaultHomeserver` key.
 
-Every push to `main` triggers the **Build Android APK** GitHub Actions workflow. The release APK is uploaded as the `haychat-android-release` workflow artifact. Changes under `server/` also trigger the Go API CI workflow (tests, vet and build).
+## How to run integration tests
 
-## Security and configuration
+You need to have docker installed locally! Run the preparation script before every test run:
 
-Firebase/push credentials, backend secrets, TURN credentials, signing keys and production endpoints must be configured through secure CI secrets or a protected environment. Never commit private keys or service-account files.
+```sh
+./scripts/prepare_integration_test.sh
+```
 
-Android does not permit an ordinary app to silently replace its own APK. Updates will use Google Play In-App Updates or a signature-verified, user-approved Android Package Installer flow. Silent installation is limited to appropriately managed Device Owner/MDM deployments.
+Then run all tests with:
+
+```sh
+flutter test integration_test/mobile_test.dart
+```
+
+
+# Special thanks
+
+* <a href="https://github.com/fabiyamada">Fabiyamada</a> is a graphics designer and has made the fluffychat logo and the banner. Big thanks for her great designs.
+
+* Also thanks to all translators and testers! With your help, fluffychat is now available in more than 12 languages.
+
+* The Matrix Foundation for making and maintaining the [emoji translations](https://github.com/matrix-org/matrix-spec/blob/main/data-definitions/sas-emoji.json) used for emoji verification, licensed Apache 2.0
+
+* Special thanks to MTRNord, Sorunome and Advocatux.
