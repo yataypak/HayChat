@@ -10,6 +10,7 @@ import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/new_group/new_group_view.dart';
 import 'package:fluffychat/utils/channel_permissions.dart';
 import 'package:fluffychat/utils/file_selector.dart';
+import 'package:fluffychat/utils/matrix_live_kit_calls/matrix_live_kit_call_member.dart';
 import 'package:fluffychat/widgets/matrix.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -104,7 +105,7 @@ class NewGroupController extends State<NewGroup> {
           ? null
           : {
               'events': {
-                'org.matrix.msc3401.call.member': 0,
+                MatrixRtcCallMember.eventType: 0,
               },
             },
       initialState: [
