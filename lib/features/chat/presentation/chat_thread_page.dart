@@ -109,7 +109,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   itemBuilder: (context, index) {
                     final message = messages[messages.length - 1 - index];
                     final isMine = message.senderId == 'local-user';
-                    return _MessageBubble(message: message, isMine: isMine);
+                    return _MessageBubble(message: message, isMine: isMine, repository: widget.repository);
                   },
                 );
               },
@@ -167,10 +167,33 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 }
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message, required this.isMine});
+  const _MessageBubble({required this.message, required this.isMine, required this.repository});
 
   final ChatMessage message;
   final bool isMine;
+  final ChatRepository repository;
+
+  Future<void> _selectAction(BuildContext context, String action) async {
+    try {
+      if (action == 'edit') {
+        final controller = TextEditingController(text: message.text ?? '');
+        final updated = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+          title: const Text('Mesajı düzenle'),
+          content: TextField(controller: controller, autofocus: true, minLines: 1, maxLines: 5),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+            FilledButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Kaydet'))],
+        ));
+        controller.dispose();
+        if (updated != null && updated.trim().isNotEmpty) await repository.editText(message.id, updated);
+      } else if (action == 'delete') {
+        await repository.deleteMessageForMe(message.id);
+      } else if (action.startsWith('react:')) {
+        await repository.toggleReaction(message.id, action.substring(6), 'local-user');
+      }
+    } catch (error) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('İşlem başarısız: $error')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -178,7 +201,19 @@ class _MessageBubble extends StatelessWidget {
     final time = TimeOfDay.fromDateTime(message.createdAt.toLocal()).format(context);
     return Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
+      child: PopupMenuButton<String>(
+        tooltip: 'Mesaj seçenekleri',
+        onSelected: (action) => _selectAction(context, action),
+        itemBuilder: (context) => [
+          const PopupMenuItem(value: 'react:👍', child: Text('👍 Beğen')),
+          const PopupMenuItem(value: 'react:❤️', child: Text('❤️ Kalp')),
+          const PopupMenuItem(value: 'react:😂', child: Text('😂 Gül')),
+          const PopupMenuItem(value: 'react:😮', child: Text('😮 Şaşır')),
+          const PopupMenuItem(value: 'react:🙏', child: Text('🙏 Teşekkür')),
+          if (isMine && message.kind == MessageKind.text) const PopupMenuItem(value: 'edit', child: Text('Düzenle')),
+          const PopupMenuItem(value: 'delete', child: Text('Benim için sil')),
+        ],
+        child: Container(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.78,
         ),
@@ -203,6 +238,15 @@ class _MessageBubble extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
             ),
+            if (message.isEdited) const Align(alignment: Alignment.centerLeft, child: Text('düzenlendi', style: TextStyle(fontSize: 10))),
+            if (message.reactions.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Wrap(spacing: 4, runSpacing: 3, children: message.reactions.entries.map((entry) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(color: colors.surface.withValues(alpha: 0.7), borderRadius: BorderRadius.circular(12)),
+                child: Text('\u0024{entry.key} \u0024{entry.value.length}', style: Theme.of(context).textTheme.labelSmall),
+              )).toList()),
+            ],
             const SizedBox(height: 3),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -230,6 +274,7 @@ class _MessageBubble extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
