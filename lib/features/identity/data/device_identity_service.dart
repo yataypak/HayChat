@@ -213,6 +213,44 @@ class DeviceIdentityService {
       sdp: sdp,
     );
   }
+
+  Future<VerifiedWebRtcSignal> verifyTrustedWebRtcSignal(
+    String encoded, {
+    required String expectedRole,
+  }) async {
+    try {
+      if (encoded.length > 100000) {
+        throw const FormatException('WebRTC signaling is too large');
+      }
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map<String, dynamic> || decoded['payload'] is! Map) {
+        throw const FormatException('Invalid WebRTC signaling envelope');
+      }
+      final payload = Map<String, dynamic>.from(decoded['payload'] as Map);
+      final deviceId = payload['deviceId'];
+      if (deviceId is! String || deviceId.isEmpty) {
+        throw const FormatException('Missing remote device identity');
+      }
+      final trusted = await getTrustedDevices();
+      final peer = trusted.where((item) => item.deviceId == deviceId);
+      if (peer.length != 1) {
+        throw const FormatException('Remote device is not trusted on this device');
+      }
+      final verified = await SignedWebRtcSignalCodec.verify(
+        encoded,
+        expectedDeviceId: peer.single.deviceId,
+        expectedRole: expectedRole,
+      );
+      if (verified.publicKey != peer.single.publicKey) {
+        throw const FormatException('Trusted device public key changed');
+      }
+      return verified;
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw const FormatException('Unable to verify trusted WebRTC peer');
+    }
+  }
 }
 
 
