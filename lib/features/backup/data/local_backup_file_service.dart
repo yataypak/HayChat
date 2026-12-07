@@ -39,6 +39,9 @@ class LocalBackupFileService {
       allowMultiple: false,
     );
     if (result == null || result.files.isEmpty) return null;
+    if (result.files.single.size > 256 * 1024 * 1024) {
+      throw const FormatException('Yedek dosyası 256 MB sınırını aşıyor');
+    }
     final bytes = result.files.single.bytes;
     if (bytes == null) {
       throw const FormatException('Yedek dosyası okunamadı');
