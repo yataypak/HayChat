@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_webrtc/flutter_webrtc.dart';
 
@@ -8,8 +7,9 @@ import '../../identity/data/device_identity_service.dart';
 /// Manual out-of-band WebRTC signaling for direct device-to-device data links.
 ///
 /// Offer/answer JSON must be exchanged by the users (for example by copy/paste).
-/// This is a transport prototype: it does not provide app-level E2EE, identity
-/// authentication, TURN fallback, message persistence or background delivery.
+/// This is a transport prototype: it does not provide app-level E2EE, TURN
+/// fallback, message persistence or background delivery. Peer identity is
+/// checked against a separately scanned QR fingerprint.
 class WebRtcDataLink {
   WebRtcDataLink({
     Map<String, dynamic>? configuration,
@@ -178,10 +178,4 @@ class WebRtcDataLink {
     await _incoming.close();
     await _states.close();
   }
-}
-
-class _Signal {
-  const _Signal({required this.type, required this.sdp});
-  final String type;
-  final String sdp;
 }
