@@ -22,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/custom_scroll_behaviour.dart';
 import 'matrix.dart';
+import 'haychat_startup_splash.dart';
 
 class FluffyChatApp extends StatelessWidget {
   final Widget? testWidget;
@@ -119,7 +120,10 @@ class FluffyChatApp extends StatelessWidget {
             clients: clients,
             store: store,
             child: CallOverlay(
-              child: testWidget ?? child ?? const SizedBox.shrink(),
+              child: HayChatStartupSplash(
+                enabled: testWidget == null,
+                child: testWidget ?? child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
