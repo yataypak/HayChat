@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import '../../../core/storage/encrypted_local_vault.dart';
+import '../../backup/data/backup_document.dart';
 import '../domain/chat_message.dart';
 import '../domain/chat_repository.dart';
 import '../domain/conversation.dart';
@@ -233,6 +234,38 @@ class EncryptedChatRepository implements ChatRepository {
         _messages.values.expand((items) => items).toList(),
       ),
     );
+  }
+
+  Future<void> restoreSnapshot(HayChatBackupDocument document) async {
+    await _ensureLoaded();
+    final nextConversations = <String, Conversation>{};
+    for (final item in document.conversations) {
+      if (nextConversations.containsKey(item.id)) {
+        throw const FormatException('Duplicate conversation in backup');
+      }
+      nextConversations[item.id] = item;
+    }
+    final nextMessages = <String, List<ChatMessage>>{};
+    for (final message in document.messages) {
+      if (!nextConversations.containsKey(message.conversationId)) {
+        throw const FormatException('Backup contains an orphan message');
+      }
+      nextMessages.putIfAbsent(message.conversationId, () => []).add(message);
+    }
+    for (final items in nextMessages.values) {
+      items.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    }
+    _conversations
+      ..clear()
+      ..addAll(nextConversations);
+    _messages
+      ..clear()
+      ..addAll(nextMessages);
+    await _persist();
+    for (final entry in _messageChanges.entries) {
+      entry.value.add(await getMessages(entry.key));
+    }
+    _publish();
   }
 
   Future<void> dispose() async {
