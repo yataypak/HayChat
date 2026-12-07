@@ -16,9 +16,11 @@ Backups are designed to be portable and user-controlled: local encrypted archive
 - Responsive Flutter navigation and local prototype chat UI.
 - Chat domain models and an in-memory preview repository; preview messages are not delivered to another device.
 - Existing Go/PostgreSQL backend foundations and Oracle deployment preparation are experimental/optional and are not prerequisites for the P2P core.
-- A versioned encrypted-backup envelope primitive is implemented using AES-256-GCM with password-derived keys; automated tests have been added. It is not yet connected to app data or file export/import.
-- Direct peer-to-peer transport, production E2EE, encrypted persistent message storage, peer discovery, calls and reliable background notifications are **not yet implemented**.
-- Cloud backup adapters and the production restore flow are **not yet implemented**.
+- Local conversations and messages are persisted as authenticated ciphertext; the data key is held in Android secure storage. This is at-rest protection, not end-to-end encryption.
+- Manual local backup/export and restore are connected to the encrypted chat repository. The archive uses a versioned AES-256-GCM envelope and a user recovery passphrase. Attachments and most app settings are not yet included.
+- Ed25519 device identities and signed QR invitations are implemented with signature/fingerprint verification. The QR flow does not yet establish a peer connection; users must compare fingerprints out-of-band.
+- Direct peer-to-peer transport, production E2EE, peer discovery, calls and reliable background notifications are **not yet implemented**.
+- Google Drive, OneDrive, Dropbox and WebDAV/Nextcloud cloud backup adapters are **not yet implemented**.
 
 ## Open-source license
 
