@@ -101,10 +101,46 @@ class NewGroupView extends StatelessWidget {
             if (controller.channelMode)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.forum_outlined),
-                  title: Text(L10n.of(context).channelDescription),
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.forum_outlined),
+                      title: Text(L10n.of(context).channelDescription),
+                    ),
+                    SegmentedButton<ChannelType>(
+                      segments: [
+                        ButtonSegment(
+                          value: ChannelType.announcement,
+                          icon: const Icon(Icons.campaign_outlined),
+                          label: Text(L10n.of(context).announcementChannel),
+                        ),
+                        ButtonSegment(
+                          value: ChannelType.discussion,
+                          icon: const Icon(Icons.forum_outlined),
+                          label: Text(L10n.of(context).discussionChannel),
+                        ),
+                      ],
+                      selected: {controller.channelType},
+                      onSelectionChanged: controller.loading
+                          ? null
+                          : controller.setChannelType,
+                    ),
+                    const SizedBox(height: 8),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        controller.channelType == ChannelType.announcement
+                            ? Icons.campaign_outlined
+                            : Icons.chat_bubble_outline,
+                      ),
+                      title: Text(
+                        controller.channelType == ChannelType.announcement
+                            ? L10n.of(context).announcementChannelDescription
+                            : L10n.of(context).discussionChannelDescription,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             const SizedBox(height: 16),
