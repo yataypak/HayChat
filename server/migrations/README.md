@@ -20,6 +20,7 @@ From the `server` directory:
 
 ```sh
 export HAYCHAT_DB_PASSWORD='replace-with-a-local-development-secret'
+export HAYCHAT_ACCESS_TOKEN_KEY="$(openssl rand -base64 48)"
 docker compose up --build -d
 docker compose logs -f api
 ```
