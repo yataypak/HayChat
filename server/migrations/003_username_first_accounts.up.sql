@@ -16,5 +16,3 @@ ALTER TABLE accounts
 
 CREATE UNIQUE INDEX accounts_username_lower_unique_idx
     ON accounts (lower(username));
-
-ALTER TABLE accounts
