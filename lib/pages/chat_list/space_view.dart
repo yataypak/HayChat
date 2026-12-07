@@ -182,7 +182,9 @@ class _SpaceViewState extends State<SpaceView> {
         context.push('/rooms/${widget.spaceId}/details');
         break;
       case SpaceActions.addChild:
-        context.go('/rooms/newgroup?space_id=${widget.spaceId}');
+        context.go(
+          '/rooms/newgroup?space_id=${widget.spaceId}&channel=true',
+        );
         break;
       case SpaceActions.leave:
         final confirmed = await showOkCancelAlertDialog(
