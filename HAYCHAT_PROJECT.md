@@ -6,40 +6,46 @@
 - Brand system: flat 2D HC speech mark; navy #00102B, cyan #00BFEF, white #FFFFFF.
 - Visual direction: friendly, calm, professional. No 3D, bevel, metallic treatment, glow or drop shadow.
 
-## Current development scope
-- First target: Android phones and tablets only.
-- Android TV / Mi Box, iOS, web and desktop are later platform targets; do not include them in the current Android phone/tablet APK build.
-- Main product areas: Messages; Channels & Communities; Discover; My Files; Profile & Settings.
+## Initial deployment target
+- HayChat is initially for one private family of approximately 3–10 Android devices.
+- No mandatory VPS, domain, rented server, Matrix homeserver, database, or owner-maintained backend.
+- Android phones/tablets first. Android TV / Mi Box and other platforms are later targets.
+- Main product areas remain Messages; Channels & Communities; Discover; My Files; Profile & Settings.
+- Family membership is invite-only, with QR-based device pairing and administrator approval.
 
-## Channels and communities implementation
+## Serverless architecture decision
+- The target architecture is peer-to-peer (P2P), with encrypted local storage and device-to-device delivery.
+- Local Wi-Fi discovery and direct secure connections are the first MVP target.
+- Remote internet P2P may use STUN for connection discovery. STUN does not relay messages. Some NAT/firewall combinations will block direct connections; without a relay/server those peers cannot connect remotely.
+- No central push service means no guaranteed instant notifications while Android has stopped the app or the device is offline.
+- Messages queued on the sender are delivered when a peer reconnects; guaranteed delivery while every device is offline is not promised.
+- Family roster and channel membership changes must be authenticated and rotate relevant encryption keys.
 
-- A community is represented by a Matrix Space (`m.space`).
-- A channel is a regular Matrix room linked under its parent Space; it is not a second messaging protocol.
-- Creating a channel enables announcement permissions: ordinary members cannot send message or encrypted-message events, while reactions remain available. The room creator and moderators with sufficient power can publish.
-- Channel creation offers two types: **Announcement** (members can read and react; only authorized moderators/owners can publish) and **Discussion** (members can participate in normal chat). Announcement is the default selection.
-- Channel creation inside a Space and adding/removing child rooms are covered by the existing Spaces integration flow.
-- This client-side permission preset is not a substitute for production homeserver policy. Verify effective power levels against the deployed HayChat homeserver before public launch.
+## Existing codebase constraint
+- The current Flutter client is derived from FluffyChat and uses Matrix SDK rooms, spaces, login, and sync. These features require a Matrix homeserver.
+- Therefore, removing server deployment files or a build-time URL does NOT make the current app serverless.
+- Keep the existing Matrix path intact during migration. Implement and test a separate P2P transport first, then migrate messaging, channels, membership, and login to it.
+- Never silently use a public Matrix homeserver as a fallback.
 
-## Confirmed product decisions
-- Federation: closed to external homeservers; only the HayChat service is intended for end users.
-- Registration: email or phone number plus a unique username; email and phone remain private by default.
-- Backup: user choice — local export, supported personal cloud, or HayChat-hosted encrypted backup.
-- Encryption: preserve Matrix end-to-end encryption and device verification.
-- Preserve upstream source notices, protocol and security implementation.
+## Channels and communities product behavior
+- Preserve the existing family community and channel UX.
+- Announcement channels: ordinary members can read/react; only authorized family admins/moderators publish.
+- Discussion channels: approved members can participate.
+- The existing Matrix implementation of these permissions is transitional; the P2P implementation must enforce permissions cryptographically and rotate keys after membership changes.
 
-## Current source baseline
-- Flutter/Matrix client source restored from the last known working Android build baseline.
-- HayChat navy/cyan theme defaults and HayChat 2D HC vector brand assets are present.
-- Android launcher label is HayChat.
-- Android CI builds separate ARM64 and ARM32 release APKs for phones/tablets.
+## Privacy and backup
+- End-to-end encryption is mandatory.
+- Device identity and private keys remain on the device's secure storage.
+- Local storage is the default. Each family member chooses whether to export or back up their own data.
+- Never commit secrets or private keys to GitHub.
 
-## Important deployment requirement
-A closed federation is not achieved by a client setting alone. The production HayChat homeserver, registration policy, domain, TLS, push gateway, media storage, and backup service must be configured before public registration can go live. Until then, do not represent registration or backend services as production-ready.
+## Implementation plan
+See `docs/FAMILY_SERVERLESS_ARCHITECTURE.md` for the P2P MVP, limitations, and migration acceptance tests.
 
 ## Licensing
-The restored FluffyChat-derived client is licensed AGPL-3.0-or-later. Keep required notices and comply with the license when modifying, distributing, or offering the software as a network service. This is free software, not a permissive proprietary license.
+The restored FluffyChat-derived client is licensed AGPL-3.0-or-later. Keep required notices and comply with the license when modifying or distributing it.
 
 ## Build validation
-- Android CI is configured for Android phone/tablet ARM64 and ARM32 release APKs.
-- Test builds without a private upload key use the debug signing key and are not Play Store publishable.
-- Treat APKs as development builds until release signing and production services are configured.
+- Android CI builds separate ARM64 and ARM32 release APKs for phones/tablets.
+- A successful APK build does not prove P2P connectivity or serverless behavior; those require real-device integration tests.
+- Treat builds as development builds until release signing and end-to-end family-device tests pass.
