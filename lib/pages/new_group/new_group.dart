@@ -39,6 +39,13 @@ class NewGroupController extends State<NewGroup> {
   bool publicGroup = false;
   bool groupCanBeFound = false;
 
+  ChannelType channelType = ChannelType.announcement;
+
+  void setChannelType(Set<ChannelType> selected) {
+    if (selected.isEmpty) return;
+    setState(() => channelType = selected.single);
+  }
+
   Uint8List? avatar;
 
   Uri? avatarUrl;
@@ -89,18 +96,24 @@ class NewGroupController extends State<NewGroup> {
           ? nameController.text.trim()
           : null,
       powerLevelContentOverride: channelMode
-          ? {
-              // Announcement channels are read-only for ordinary members.
-              // Owners/moderators keep the default creator power level.
-              'events_default': 50,
-              'state_default': 50,
-              'events': {
-                'm.room.message': 50,
-                'm.room.encrypted': 50,
-                // Members may react without being able to publish messages.
-                'm.reaction': 0,
-              },
-            }
+          ? channelType == ChannelType.announcement
+                ? {
+                    // Announcement channels are read-only for ordinary members.
+                    // Owners/moderators keep the default creator power level.
+                    'events_default': 50,
+                    'state_default': 50,
+                    'events': {
+                      'm.room.message': 50,
+                      'm.room.encrypted': 50,
+                      // Members may react without publishing messages.
+                      'm.reaction': 0,
+                    },
+                  }
+                : publicGroup
+                ? null
+                : {
+                    'events': {MatrixRtcCallMember.eventType: 0},
+                  }
           : publicGroup
           ? null
           : {
@@ -216,3 +229,5 @@ class NewGroupController extends State<NewGroup> {
 }
 
 enum CreateGroupType { group, space }
+
+enum ChannelType { announcement, discussion }
