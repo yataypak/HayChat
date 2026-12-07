@@ -32,4 +32,63 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('signed WebRTC signaling verifies only for the expected device', () async {
+    final algorithm = Ed25519();
+    final pair = await algorithm.newKeyPair();
+    final publicKey = await pair.extractPublicKey();
+    final digest = await Sha256().hash(publicKey.bytes);
+    final deviceId = base64UrlEncode(digest.bytes.take(16).toList());
+    final signal = await SignedWebRtcSignalCodec.create(
+      keyPair: pair,
+      role: 'offer',
+      sdp: 'v=0\\r\\no=test',
+    );
+
+    final verified = await SignedWebRtcSignalCodec.verify(
+      signal,
+      expectedDeviceId: deviceId,
+      expectedRole: 'offer',
+    );
+    expect(verified.deviceId, deviceId);
+    expect(verified.sdp, 'v=0\\r\\no=test');
+
+    await expectLater(
+      SignedWebRtcSignalCodec.verify(
+        signal,
+        expectedDeviceId: 'another-device',
+        expectedRole: 'offer',
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test('tampered WebRTC signaling is rejected', () async {
+    final pair = await Ed25519().newKeyPair();
+    final publicKey = await pair.extractPublicKey();
+    final digest = await Sha256().hash(publicKey.bytes);
+    final deviceId = base64UrlEncode(digest.bytes.take(16).toList());
+    final signal = await SignedWebRtcSignalCodec.create(
+      keyPair: pair,
+      role: 'answer',
+      sdp: 'v=0\\r\\no=original',
+    );
+    final decoded = jsonDecode(signal) as Map<String, dynamic>;
+    final payload = Map<String, dynamic>.from(decoded['payload'] as Map);
+    payload['sdp'] = 'v=0\\r\\no=modified';
+    final forged = jsonEncode({
+      'payload': payload,
+      'signature': decoded['signature'],
+    });
+
+    await expectLater(
+      SignedWebRtcSignalCodec.verify(
+        forged,
+        expectedDeviceId: deviceId,
+        expectedRole: 'answer',
+      ),
+      throwsFormatException,
+    );
+  });
+
 }
