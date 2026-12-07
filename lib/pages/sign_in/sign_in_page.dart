@@ -5,6 +5,7 @@
 
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/themes.dart';
+import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/l10n/l10n.dart';
 import 'package:fluffychat/pages/sign_in/view_model/model/public_homeserver_data.dart';
 import 'package:fluffychat/pages/sign_in/view_model/sign_in_view_model.dart';
@@ -29,6 +30,8 @@ class SignInPage extends StatelessWidget {
         final state = viewModel.value;
         final publicHomeservers = state.filteredPublicHomeservers;
         final selectedHomserver = state.selectedHomeserver;
+        final hasPresetHomeserver =
+            AppSettings.presetHomeserver.value.trim().isNotEmpty;
         return LoginScaffold(
           appBar: AppBar(
             leading:
@@ -59,7 +62,8 @@ class SignInPage extends StatelessWidget {
                       : L10n.of(context).signInGreeting,
                   textAlign: .center,
                 ),
-                TextField(
+                if (!hasPresetHomeserver)
+                  TextField(
                   readOnly:
                       state.publicHomeservers.connectionState ==
                           ConnectionState.waiting ||
@@ -91,7 +95,13 @@ class SignInPage extends StatelessWidget {
                       ),
                       clipBehavior: Clip.hardEdge,
                       color: theme.colorScheme.surfaceContainerLow,
-                      child: RadioGroup<PublicHomeserverData>(
+                      child: hasPresetHomeserver
+                          ? ListTile(
+                              leading: const Icon(Icons.verified_user_outlined),
+                              title: Text(AppSettings.applicationName.value),
+                              subtitle: const Text('Güvenli bağlantı'),
+                            )
+                          : RadioGroup<PublicHomeserverData>(
                         groupValue: state.selectedHomeserver,
                         onChanged: viewModel.selectHomeserver,
                         child: ListView.builder(
