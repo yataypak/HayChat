@@ -6,7 +6,9 @@ applies all pending migrations in one transaction, and records each version, fil
 checksum in `schema_migrations`. Re-running it is safe: already-applied migrations are skipped,
 and editing an applied migration causes a hard error. Add a new numbered `.up.sql` file instead.
 
-The current schema includes phone-verification challenge storage. It stores a keyed 32-byte digest,
+Schema version 3 adds unique usernames and allows `phone_e164` to be NULL. Existing accounts receive a stable generated username during migration, so populated installations remain compatible. New accounts can register without a phone number or SMS.
+
+The schema also includes optional phone-verification challenge storage. It stores a keyed 32-byte digest,
 expiry, consumed state, attempt counter, and an optional hashed request-IP value. It does not send
 SMS messages or prove a number was verified; the delivery provider and verification endpoints are
 separate pending work.
