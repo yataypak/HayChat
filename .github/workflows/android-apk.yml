@@ -38,6 +38,16 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Set up Python for brand asset generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate HayChat 2D brand assets
+        run: |
+          python -m pip install --disable-pip-version-check cairosvg pillow
+          python scripts/generate_brand_assets.py
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
