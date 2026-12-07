@@ -16,9 +16,9 @@ permissions:
 
 jobs:
   build-android:
-    name: Build HayChat Android universal APK
+    name: Build HayChat Android APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -54,13 +54,28 @@ jobs:
       - name: Run Flutter static analysis
         run: flutter analyze
 
-      - name: Build installable Android universal APK
+      # Keep the universal debug build as a fallback while publishing smaller
+      # device-specific packages for Android phones, tablets and TV boxes.
+      - name: Build universal debug APK (fallback)
         run: flutter build apk --debug
 
-      - name: Upload installable APK
+      - name: Upload universal debug APK
         uses: actions/upload-artifact@v4
         with:
           name: haychat-android-universal-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Build split ARM debug APKs
+        run: flutter build apk --debug --split-per-abi --target-platform android-arm,android-arm64
+
+      - name: Upload split ARM debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: haychat-android-arm-split-debug
+          path: |
+            build/app/outputs/flutter-apk/app-armeabi-v7a-debug.apk
+            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
           if-no-files-found: error
           retention-days: 14
