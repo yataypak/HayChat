@@ -107,6 +107,7 @@ jobs:
               (re.compile(r"(?m)^(\s*compileSdkVersion\s+)(?:flutter\.compileSdkVersion|\d+)\b"), r"\g<1>36"),
               (re.compile(r"(?m)^(\s*compileSdkVersion\s*=\s*)(?:flutter\.compileSdkVersion|\d+)\b"), r"\g<1>36"),
               (re.compile(r"(?m)^(\s*compileSdk\s*=\s*)(?:flutter\.compileSdkVersion|\d+)\b"), r"\g<1>36"),
+              (re.compile(r"(?m)^(\s*compileSdk\s+)(?:flutter\.compileSdkVersion|\d+)\b"), r"\g<1>36"),
           ]
 
           changed = []
