@@ -362,16 +362,6 @@ class _HayChatHomeState extends State<HayChatHome> {
   }
 }
 
-class _Chat {
-  const _Chat(this.name, this.message, this.time, this.initial, this.unread, [this.conversationId]);
-  final String name;
-  final String message;
-  final String time;
-  final String initial;
-  final int unread;
-  final String? conversationId;
-}
-
 class _Status extends StatelessWidget {
   const _Status({required this.label, this.icon = Icons.person_outline});
   final String label;
