@@ -17,16 +17,17 @@ Keep the existing HayChat Flutter + Go + PostgreSQL project as the product found
 
 Use FluffyChat and other mature messengers as feature and UX references only. Preserve HayChat's Apache-2.0 project licensing and review every proposed SDK, server, codec, font and asset license before adoption.
 
-The Go service remains responsible for HayChat account, device, authorization, conversation routing, rate limits, abuse controls and application-specific APIs. PostgreSQL remains the durable system of record. Add Redis only when presence, fan-out or ephemeral state requires it. Add object storage for encrypted media only when the upload protocol is ready.
+The Go service remains responsible for HayChat account, device, authorization, conversation routing, rate limits, abuse controls and application-specific APIs. PostgreSQL remains the durable system of record. Core messaging must not require paid third-party APIs or hosted chat SDKs. Username/password or passkey registration is the default; phone/SMS is optional. Prefer local disk for initial media storage, direct WebRTC where possible, and self-hosted coturn when relay is needed. Add Redis only when measured presence/fan-out needs justify it. See [FREE_FIRST_ARCHITECTURE.md](FREE_FIRST_ARCHITECTURE.md) for the provider and cost policy.
 
 Cryptography must use a maintained, independently reviewed protocol/library. Do not invent a custom encryption protocol and do not advertise E2EE until key lifecycle, multi-device behavior, verification, backup and security review are complete.
 
 ## Delivery sequence
 
 ### Milestone 1 — account and device foundation
-- Phone challenge request and verification endpoints with strict rate limits and generic responses.
-- SMS provider interface with a development-only fake provider; production sends require configured provider credentials.
-- Registration/login, Argon2id password hashing where passwords are used, short-lived access tokens and rotating hashed refresh tokens.
+- Username/password or passkey registration and login, Argon2id password hashing where passwords are used, short-lived access tokens and rotating hashed refresh tokens.
+- Device registration, session listing and device revocation.
+- Optional phone challenge request/verification behind a provider interface; no SMS provider is required for basic registration.
+- One-time recovery codes so account recovery does not depend on paid SMS or email.
 - Device registration, session listing and device revocation.
 - Tests for expiry, replay, attempt limits, rate limits, token rotation and revocation.
 
