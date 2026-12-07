@@ -230,8 +230,8 @@ class EncryptedChatRepository implements ChatRepository {
     await _ensureLoaded();
     return (
       conversations: _sortedConversations(),
-      messages: List.unmodifiable(
-        _messages.values.expand((items) => items).toList(),
+      messages: List<ChatMessage>.unmodifiable(
+        _messages.values.expand<ChatMessage>((items) => items).toList(),
       ),
     );
   }
