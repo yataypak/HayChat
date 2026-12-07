@@ -83,7 +83,9 @@ class NewGroupController extends State<NewGroup> {
       preset: publicGroup
           ? sdk.CreateRoomPreset.publicChat
           : sdk.CreateRoomPreset.privateChat,
-      groupName: nameController.text.isNotEmpty ? nameController.text : null,
+      groupName: nameController.text.trim().isNotEmpty
+          ? nameController.text.trim()
+          : null,
       powerLevelContentOverride: publicGroup
           ? null
           : {
