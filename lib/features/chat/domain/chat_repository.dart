@@ -30,4 +30,10 @@ abstract interface class ChatRepository {
   Future<void> retryMessage(String messageId);
 
   Future<void> markConversationRead(String conversationId);
+
+  Future<void> editText(String messageId, String newText);
+
+  Future<void> deleteMessageForMe(String messageId);
+
+  Future<void> toggleReaction(String messageId, String emoji, String userId);
 }
