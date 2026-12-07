@@ -31,6 +31,19 @@ void main() {
       expect(restored.attachment?.byteLength, 2048);
     });
 
+    test('round trips emoji reactions', () {
+      final message = ChatMessage(
+        id: 'm-react', conversationId: 'c-1', senderId: 'u-1',
+        kind: MessageKind.text, text: 'Merhaba',
+        createdAt: DateTime.utc(2026, 12, 7),
+        deliveryState: MessageDeliveryState.pending,
+        reactions: const {'👍': ['u-2', 'u-3'], '❤️': ['u-4']},
+      );
+      final restored = ChatMessage.fromJson(message.toJson());
+      expect(restored.reactions['👍'], ['u-2', 'u-3']);
+      expect(restored.reactions['❤️'], ['u-4']);
+    });
+
     test('rejects invalid required fields', () {
       expect(
         () => ChatMessage.fromJson({'id': 'm-1'}),
