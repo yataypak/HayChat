@@ -29,7 +29,7 @@ public class AppDelegate: ExpoAppDelegate {
     if !VoipRegion.isChina() {
       VoipService.voipRegistration()
       RNCallKeep.setup([
-        "appName": "Rocket.Chat",
+        "appName": "HayChat",
         "supportsVideo": false,
         "maximumCallGroups": 1,
         "maximumCallsPerCallGroup": 1,
@@ -58,7 +58,7 @@ public class AppDelegate: ExpoAppDelegate {
 
 extension AppDelegate: ExpoReactNativeFactoryProvider {
   public var reactNativeFactoryModuleName: String {
-    "RocketChatRN"
+    "HayChat"
   }
 }
 
