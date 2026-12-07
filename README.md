@@ -1,103 +1,52 @@
-<!--
-SPDX-FileCopyrightText: 2019-Present Christian Kußowski
-SPDX-FileCopyrightText: 2019-Present Contributors to FluffyChat
+# HayChat
 
-SPDX-License-Identifier: AGPL-3.0-or-later
--->
+<p align="center">
+  <img src="assets/logo/vector/logo_standalone.svg" alt="HayChat — HC sohbet logosu" width="560">
+</p>
 
-<img src="https://raw.githubusercontent.com/krille-chan/fluffychat/refs/heads/main/assets/logo/img/banner.png">
+<p align="center"><strong>Özgürce konuş. Güvende kal.</strong></p>
 
-[FluffyChat](https://fluffychat.im) is an open source, nonprofit and cute [[matrix](https://matrix.org)] client written in [Flutter](https://flutter.dev). The goal of the app is to create an easy to use instant messenger which is open source and accessible for everyone.
+HayChat; özel sohbetleri, grup konuşmalarını, kanalları ve toplulukları tek bir yerde bir araya getirmeyi hedefleyen, gizlilik ve kullanıcı kontrolü odaklı bir mesajlaşma uygulamasıdır.
 
-### Links:
+## Mevcut geliştirme odağı
 
-- 🌐 [[Weblate] Translate FluffyChat into your language](https://hosted.weblate.org/projects/fluffychat/)
-- 🌍 [[m] Join the community](https://matrix.to/#/#fluffy-space:matrix.org)
-- 📰 [[Mastodon] Get updates on social media](https://troet.cafe/@krille)
-- 💝 [[Liberapay] Support FluffyChat development](https://de.liberapay.com/KrilleChritzelius)
+İlk geliştirme ve test aşaması **Android telefonlar ve tabletler** içindir. Android TV / Mi Box sürümü şimdilik ertelenmiştir.
 
-<a href='https://ko-fi.com/krille' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi5.png?v=3' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a>
+## Ürün yapısı
 
-### Screenshots:
+1. **Mesajlar** — birebir ve grup sohbetleri.
+2. **Kanallar ve Topluluklar** — duyuru, tartışma ve topluluk alanları.
+3. **Keşfet** — herkese açık kanalları ve toplulukları bulma.
+4. **Dosyalarım** — sohbetlerde paylaşılan dosyalara erişim.
+5. **Profil ve Ayarlar** — hesap, gizlilik, güvenlik ve uygulama tercihleri.
 
-<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_mobile.png?raw=true" height="300">
-<img src="https://github.com/krille-chan/fluffychat-website/blob/main/public/img/screenshot_desktop.png?raw=true" height="300">
+## Marka kimliği
 
-# Features
+- Ad: **HayChat**
+- Slogan: **Özgürce konuş. Güvende kal.**
+- Ana renk: lacivert `#0B1530`
+- Vurgu rengi: camgöbeği `#27C2F4`
+- Logo: konuşma balonuna entegre, iç içe geçmiş HC işareti.
+- Görsel dil: sade, yumuşak, profesyonel ve tamamen düz 2D. 3D, kabartma, metalik efekt veya gölge kullanılmaz.
 
-- 📩 Send all kinds of messages, images and files
-- 🤙 Video calls with Matrix RTC
-- 🎙️ Voice messages
-- 📍 Location sharing
-- 🔔 Push notifications
-- 💬 Unlimited private and public group chats
-- 📣 Public channels with thousands of participants
-- 🛠️ Feature rich group moderation including all matrix features
-- 🔍 Discover and join public groups
-- 🎨 Material You design
-- 😄 Custom emotes and stickers
-- 🌌 Spaces
-- 🔐 End to end encryption
-- 🔒 Encrypted chat backup
-- 😀 Emoji verification & cross signing
-... and much more.
+## Gizlilik ve güvenlik yaklaşımı
 
+Proje, kaynak tabandaki Matrix uçtan uca şifreleme ve cihaz doğrulama özelliklerini korumayı hedefler. Yedekleme yöntemi kullanıcı tercihine göre tasarlanır: yerel dışa aktarma, desteklenen kişisel bulut veya HayChat tarafından sağlanan şifreli yedekleme.
 
-# Installation
+**Önemli:** HayChat'e ait üretim sunucusu, alan adı, TLS, kayıt politikası, bildirim altyapısı, medya depolaması ve yedekleme servisi henüz canlı hizmet olarak yapılandırılmış değildir. Bu nedenle depodaki istemciyi çalışan, herkese açık HayChat hizmeti olarak değerlendirmeyin.
 
-Please visit the website for installation instructions:
+## Android derleme
 
-- https://fluffychat.im
+Kaynak kod Flutter tabanlıdır. CI iş akışı Android telefon/tablet için ARM64 ve ARM32 release APK'ları üretmek üzere yapılandırılmıştır. Test imzasıyla oluşturulan APK'lar Play Store'a yayımlanmaya hazır değildir; üretim için özel imzalama anahtarı gerekir.
 
-# Configuration and Mobile Device Management (MDM)
+## Lisans ve kaynak tabanı
 
-FluffyChat supports configuration via MDM on Android&iOS (since v2.10.0) and via a config.json file on web. You can see the populated configuration for MDM on Android in this file under `/android/app/src/main/res/xml/app_restrictions.xml`.
-An example configuration can be found in the `config.sample.json` file.
+HayChat'in mevcut istemci kaynak tabanı FluffyChat projesinden türetilmiştir ve **AGPL-3.0-or-later** lisans koşullarına tabidir. Lisans ve upstream telif bildirimleri korunmalıdır. Ayrıntılar için [LICENSE](LICENSE) ve [HAYCHAT_PROJECT.md](HAYCHAT_PROJECT.md) dosyalarına bakın.
 
-# How to build
+## Proje belgeleri
 
-1. To build FluffyChat you need [Flutter](https://flutter.dev) and [Rust](https://www.rust-lang.org/tools/install)
-
-2. Clone the repo:
-```
-git clone https://github.com/krille-chan/fluffychat.git
-cd fluffychat
-```
-3. Debug on your platform with: `flutter run`
-
-### Web
-
-* Execute once before run or build:
-```bash
-./scripts/prepare-web.sh # To install Vodozemac
-```
-
-* Optionally configure by serving a `config.json` at the same path as fluffychat.
-  An example can be found at `config.sample.json`. All values there are optional.
-  **Please only the values, you really need**. If you e.g. only want
-  to change the default homeserver, then only modify the `defaultHomeserver` key.
-
-## How to run integration tests
-
-You need to have docker installed locally! Run the preparation script before every test run:
-
-```sh
-./scripts/prepare_integration_test.sh
-```
-
-Then run all tests with:
-
-```sh
-flutter test integration_test/mobile_test.dart
-```
-
-
-# Special thanks
-
-* <a href="https://github.com/fabiyamada">Fabiyamada</a> is a graphics designer and has made the fluffychat logo and the banner. Big thanks for her great designs.
-
-* Also thanks to all translators and testers! With your help, fluffychat is now available in more than 12 languages.
-
-* The Matrix Foundation for making and maintaining the [emoji translations](https://github.com/matrix-org/matrix-spec/blob/main/data-definitions/sas-emoji.json) used for emoji verification, licensed Apache 2.0
-
-* Special thanks to MTRNord, Sorunome and Advocatux.
+- [Marka rehberi](HAYCHAT_BRAND.md)
+- [Mimari ve kararlar](HAYCHAT_PROJECT.md)
+- [Android derleme notları](ANDROID_BUILD.md)
+- [Gizlilik yaklaşımı](PRIVACY.md)
+- [Güvenlik bildirimleri](SECURITY.md)
