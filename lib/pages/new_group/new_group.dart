@@ -19,9 +19,11 @@ import 'package:matrix/matrix.dart';
 class NewGroup extends StatefulWidget {
   final CreateGroupType createGroupType;
   final String? spaceId;
+  final bool channelMode;
   const NewGroup({
     this.createGroupType = CreateGroupType.group,
     this.spaceId,
+    this.channelMode = false,
     super.key,
   });
 
@@ -144,8 +146,10 @@ class NewGroupController extends State<NewGroup> {
 
     try {
       if (nameController.text.trim().isEmpty &&
-          createGroupType == CreateGroupType.space) {
-        setState(() => error = L10n.of(context).pleaseFillOut);
+          (createGroupType == CreateGroupType.space || widget.channelMode)) {
+        setState(() => error = widget.channelMode
+            ? L10n.of(context).channelNameRequired
+            : L10n.of(context).pleaseFillOut);
         return;
       }
 
