@@ -21,9 +21,7 @@ class LoginView extends StatelessWidget {
     final homeserver = controller.widget.client.homeserver
         ?.toString()
         .replaceFirst('https://', '');
-    final title = homeserver == null
-        ? L10n.of(context).loginWithMatrixId
-        : L10n.of(context).logInTo(homeserver);
+    final title = L10n.of(context).login;
 
     return LoginScaffold(
       appBar: AppBar(
@@ -63,13 +61,17 @@ class LoginView extends StatelessWidget {
                     textInputAction: TextInputAction.next,
                     autofillHints: controller.loading
                         ? null
-                        : [AutofillHints.username],
+                        : [
+                            AutofillHints.username,
+                            AutofillHints.email,
+                            AutofillHints.telephoneNumber,
+                          ],
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.account_box_outlined),
                       errorText: controller.usernameError,
                       errorStyle: const TextStyle(color: Colors.orange),
-                      hintText: '@username:domain',
-                      labelText: L10n.of(context).matrixId,
+                      hintText: L10n.of(context).haychatLoginIdentifierHint,
+                      labelText: L10n.of(context).haychatLoginIdentifier,
                     ),
                   ),
                 ),
