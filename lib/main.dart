@@ -724,6 +724,14 @@ class _SettingsPageState extends State<SettingsPage> {
         );
         if (replace == true) {
           await widget.repository.restoreSnapshot(document);
+          final savedTheme = document.settings['themeMode'];
+          if (savedTheme is String) {
+            final mode = ThemeMode.values.firstWhere(
+              (item) => item.name == savedTheme,
+              orElse: () => ThemeMode.system,
+            );
+            widget.onThemeChanged(mode);
+          }
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Yedek bu cihaza geri yüklendi.')),
