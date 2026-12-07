@@ -13,6 +13,10 @@ HayChat is an Android-first Flutter messaging application prototype with a Turki
 - An initial PostgreSQL schema now defines accounts, devices, conversations, membership, ciphertext-only message records, per-device durable outbox rows and hashed refresh sessions. Local PostgreSQL setup is documented in [server/migrations/README.md](server/migrations/README.md); the API is not connected to this database yet.
 - Real authentication, server-side message delivery, encrypted persistent storage, end-to-end encryption, push notifications, media storage and WebRTC calling are **not yet connected**.
 
+## Feature parity implementation
+
+See [docs/FEATURE_PARITY_PLAN.md](docs/FEATURE_PARITY_PLAN.md) for the staged implementation plan, architecture decisions, security requirements and acceptance criteria for bringing HayChat toward the capabilities of modern messengers while retaining the existing Flutter + Go + PostgreSQL foundation.
+
 ## Open-source license
 
 HayChat is released under the **Apache License 2.0**. You may use, modify, distribute and commercially use the project under the terms of that license. See [LICENSE](LICENSE).
