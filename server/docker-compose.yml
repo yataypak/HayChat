@@ -39,6 +39,7 @@ services:
     environment:
       HAYCHAT_ADDR: ":8080"
       DATABASE_URL: "postgres://haychat:${HAYCHAT_DB_PASSWORD:?Set HAYCHAT_DB_PASSWORD in your environment}@postgres:5432/haychat?sslmode=disable"
+      HAYCHAT_ACCESS_TOKEN_KEY: ${HAYCHAT_ACCESS_TOKEN_KEY:?Set HAYCHAT_ACCESS_TOKEN_KEY to a random secret of at least 32 bytes}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
