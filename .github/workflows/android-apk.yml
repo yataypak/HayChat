@@ -2,7 +2,7 @@ name: HayChat Android APK
 
 on:
   push:
-    branches: [main, feat/fluffychat-base-import]
+    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base]
   pull_request:
     branches: [main]
   workflow_dispatch:
