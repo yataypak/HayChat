@@ -60,14 +60,10 @@ class WebRtcDataLink {
     );
   }
 
-  Future<String> acceptOffer(
-    String encodedOffer, {
-    required String expectedDeviceId,
-  }) async {
+  Future<String> acceptOffer(String encodedOffer) async {
     await _reset();
-    final signal = await SignedWebRtcSignalCodec.verify(
+    final signal = await _identity.verifyTrustedWebRtcSignal(
       encodedOffer,
-      expectedDeviceId: expectedDeviceId,
       expectedRole: 'offer',
     );
     final peer = await createPeerConnection(_configuration);
@@ -88,15 +84,11 @@ class WebRtcDataLink {
     );
   }
 
-  Future<void> acceptAnswer(
-    String encodedAnswer, {
-    required String expectedDeviceId,
-  }) async {
+  Future<void> acceptAnswer(String encodedAnswer) async {
     final peer = _peer;
     if (peer == null) throw StateError('Create an offer before applying an answer');
-    final signal = await SignedWebRtcSignalCodec.verify(
+    final signal = await _identity.verifyTrustedWebRtcSignal(
       encodedAnswer,
-      expectedDeviceId: expectedDeviceId,
       expectedRole: 'answer',
     );
     await peer.setRemoteDescription(
