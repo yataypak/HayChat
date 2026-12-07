@@ -11,6 +11,14 @@
 - Android TV / Mi Box, iOS, web and desktop are later platform targets; do not include them in the current Android phone/tablet APK build.
 - Main product areas: Messages; Channels & Communities; Discover; My Files; Profile & Settings.
 
+## Channels and communities implementation
+
+- A community is represented by a Matrix Space (`m.space`).
+- A channel is a regular Matrix room linked under its parent Space; it is not a second messaging protocol.
+- Creating a channel enables announcement permissions: ordinary members cannot send message or encrypted-message events, while reactions remain available. The room creator and moderators with sufficient power can publish.
+- Channel creation inside a Space and adding/removing child rooms are covered by the existing Spaces integration flow.
+- This client-side permission preset is not a substitute for production homeserver policy. Verify effective power levels against the deployed HayChat homeserver before public launch.
+
 ## Confirmed product decisions
 - Federation: closed to external homeservers; only the HayChat service is intended for end users.
 - Registration: email or phone number plus a unique username; email and phone remain private by default.
