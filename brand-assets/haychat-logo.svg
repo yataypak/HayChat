@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 300" role="img" aria-labelledby="title desc">
+<title id="title">HayChat</title><desc id="desc">HC monogram formed from a letter H and a speech bubble C with two eyes.</desc>
+<rect width="920" height="300" fill="#0B1530"/>
+<g transform="translate(38 34)">
+<path d="M20 12h72v82h91V12h72v212h-72v-67H92v67H20z" fill="#F5F8FC"/>
+<path d="M397 28c-76 0-132 51-132 119 0 68 55 116 129 116 35 0 66-11 91-32l-37-43c-14 12-30 18-50 18-36 0-62-24-62-59 0-35 26-60 62-60 20 0 37 7 51 20l38-43c-24-23-55-36-90-36z" fill="#27C2F4"/>
+<path d="M365 244l-8 35 48-35z" fill="#27C2F4"/>
+<path d="M337 143c0-28 24-51 54-51h42c30 0 54 23 54 51v4c0 28-24 51-54 51h-42c-30 0-54-23-54-51z" fill="#0B1530"/>
+<ellipse cx="374" cy="146" rx="8" ry="11" fill="#F5F8FC"/><ellipse cx="450" cy="146" rx="8" ry="11" fill="#F5F8FC"/>
+<path d="M366 125l17-8 9 5M432 122l17-5 10 9" fill="none" stroke="#F5F8FC" stroke-width="6" stroke-linecap="round"/>
+</g>
+<text x="590" y="165" font-family="Arial, Helvetica, sans-serif" font-size="76" font-weight="700" letter-spacing="1" fill="#F5F8FC">HAY<tspan fill="#27C2F4">CHAT</tspan></text>
+<text x="595" y="211" font-family="Arial, Helvetica, sans-serif" font-size="21" letter-spacing="2" fill="#C8D4E7">Özgürce konuş. Güvende kal.</text>
+</svg>
