@@ -1,31 +1,36 @@
 # HayChat project baseline
 
-## Product
-HayChat is a privacy-focused messenger built on the restored Flutter/Matrix client source.
+## Product identity
+- Product name: HayChat
+- Tagline: Özgürce konuş. Güvende kal.
+- Brand system: flat 2D HC speech mark; navy #0B1530, cyan #27C2F4, white #FFFFFF.
+- Visual direction: friendly, calm, professional. No 3D, bevel, metallic treatment, glow or drop shadow.
+
+## Current development scope
+- First target: Android phones and tablets only.
+- Android TV / Mi Box, iOS, web and desktop are later platform targets; do not include them in the current Android phone/tablet APK build.
+- Main product areas: Messages; Channels & Communities; Discover; My Files; Profile & Settings.
 
 ## Confirmed product decisions
 - Federation: closed to external homeservers; only the HayChat service is intended for end users.
 - Registration: email or phone number plus a unique username; email and phone remain private by default.
 - Backup: user choice — local export, supported personal cloud, or HayChat-hosted encrypted backup.
 - Encryption: preserve Matrix end-to-end encryption and device verification.
-- Platforms: Android phones/tablets, Android TV and Mi Box, iOS, web, Windows, macOS, and Linux.
-- Android TV: remote/D-pad navigation is required; do not ship a reduced TV-only feature set.
-- Main product areas: Messages; Channels & Communities; Discover; My Files; Profile & Settings.
+- Preserve upstream source notices, protocol and security implementation.
 
 ## Current source baseline
-- Restored Flutter/Matrix client source from the last successful Android universal build commit.
-- Android TV / Mi Box launcher support and manifest entries are already present.
-- HayChat navy/cyan theme defaults and the closed-homeserver client policy are applied.
-- HayChat 2D HC speech-mark vector assets are in the logo vector folder.
-- Preserve upstream source notices and protocol/security code.
+- Flutter/Matrix client source restored from the last known working Android build baseline.
+- HayChat navy/cyan theme defaults and HayChat 2D HC vector brand assets are present.
+- Android launcher label is HayChat.
+- Android CI builds separate ARM64 and ARM32 release APKs for phones/tablets.
 
 ## Important deployment requirement
-A closed federation is not achieved by a client setting alone. The production HayChat homeserver, registration policy, domain, TLS, push gateway, media storage, and backup service must be configured before public registration can go live.
+A closed federation is not achieved by a client setting alone. The production HayChat homeserver, registration policy, domain, TLS, push gateway, media storage, and backup service must be configured before public registration can go live. Until then, do not represent registration or backend services as production-ready.
 
 ## Licensing
 The restored FluffyChat-derived client is licensed AGPL-3.0-or-later. Keep required notices and comply with the license when modifying, distributing, or offering the software as a network service. This is free software, not a permissive proprietary license.
 
-
 ## Build validation
-- The Android CI workflow is configured to run on pushes to `main` and the recovery branch.
-- Treat the current APK as a development build until the release signing and production homeserver are configured.
+- Android CI is configured for Android phone/tablet ARM64 and ARM32 release APKs.
+- Test builds without a private upload key use the debug signing key and are not Play Store publishable.
+- Treat APKs as development builds until release signing and production services are configured.
