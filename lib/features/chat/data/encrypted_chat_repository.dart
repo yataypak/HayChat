@@ -268,6 +268,127 @@ class EncryptedChatRepository implements ChatRepository {
     _publish();
   }
 
+  ({String conversationId, int index, ChatMessage message}) _locateMessage(
+    String messageId,
+  ) {
+    for (final entry in _messages.entries) {
+      final index = entry.value.indexWhere((item) => item.id == messageId);
+      if (index >= 0) {
+        return (
+          conversationId: entry.key,
+          index: index,
+          message: entry.value[index],
+        );
+      }
+    }
+    throw StateError('Message not found');
+  }
+
+  Future<void> _saveMessageUpdate(
+    String conversationId,
+    int index,
+    ChatMessage message,
+  ) async {
+    _messages[conversationId]![index] = message;
+    final conversation = _conversations[conversationId];
+    if (conversation != null && conversation.lastMessage?.id == message.id) {
+      _conversations[conversationId] = Conversation(
+        id: conversation.id,
+        kind: conversation.kind,
+        title: conversation.title,
+        memberIds: conversation.memberIds,
+        updatedAt: conversation.updatedAt,
+        avatarUrl: conversation.avatarUrl,
+        lastMessage: message,
+        unreadCount: conversation.unreadCount,
+        isMuted: conversation.isMuted,
+        isPinned: conversation.isPinned,
+      );
+    }
+    await _persist();
+    _messageChanges[conversationId]?.add(await getMessages(conversationId));
+    _publish();
+  }
+
+  @override
+  Future<void> editText(String messageId, String newText) async {
+    await _ensureLoaded();
+    final normalized = newText.trim();
+    if (normalized.isEmpty) throw ArgumentError('Message cannot be empty');
+    final located = _locateMessage(messageId);
+    if (located.message.senderId != 'local-user' ||
+        located.message.kind != MessageKind.text) {
+      throw StateError('Only your own text messages can be edited');
+    }
+    await _saveMessageUpdate(
+      located.conversationId,
+      located.index,
+      located.message.copyWith(
+        text: normalized,
+        editedAt: DateTime.now().toUtc(),
+      ),
+    );
+  }
+
+  @override
+  Future<void> deleteMessageForMe(String messageId) async {
+    await _ensureLoaded();
+    final located = _locateMessage(messageId);
+    _messages[located.conversationId]!.removeAt(located.index);
+    final conversation = _conversations[located.conversationId];
+    if (conversation != null && conversation.lastMessage?.id == messageId) {
+      final remaining = _messages[located.conversationId]!;
+      final last = remaining.isEmpty ? null : remaining.last;
+      _conversations[located.conversationId] = Conversation(
+        id: conversation.id,
+        kind: conversation.kind,
+        title: conversation.title,
+        memberIds: conversation.memberIds,
+        updatedAt: last?.createdAt ?? conversation.updatedAt,
+        avatarUrl: conversation.avatarUrl,
+        lastMessage: last,
+        unreadCount: conversation.unreadCount,
+        isMuted: conversation.isMuted,
+        isPinned: conversation.isPinned,
+      );
+    }
+    await _persist();
+    _messageChanges[located.conversationId]?.add(
+      await getMessages(located.conversationId),
+    );
+    _publish();
+  }
+
+  @override
+  Future<void> toggleReaction(
+    String messageId,
+    String emoji,
+    String userId,
+  ) async {
+    await _ensureLoaded();
+    if (emoji.trim().isEmpty || emoji.runes.length > 8 ||
+        userId.trim().isEmpty || userId.length > 128) {
+      throw ArgumentError('Invalid reaction or user identity');
+    }
+    final located = _locateMessage(messageId);
+    final reactions = <String, List<String>>{
+      for (final entry in located.message.reactions.entries)
+        entry.key: List<String>.from(entry.value),
+    };
+    final users = reactions.putIfAbsent(emoji, () => <String>[]);
+    if (users.contains(userId)) {
+      users.remove(userId);
+      if (users.isEmpty) reactions.remove(emoji);
+    } else {
+      users.add(userId);
+    }
+    await _saveMessageUpdate(
+      located.conversationId,
+      located.index,
+      located.message.copyWith(reactions: reactions),
+    );
+  }
+
   Future<void> dispose() async {
     _disposed = true;
     await _conversationChanges.close();
