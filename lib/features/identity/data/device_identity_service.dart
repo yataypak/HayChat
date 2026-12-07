@@ -1,0 +1,146 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+class VerifiedDeviceInvitation {
+  const VerifiedDeviceInvitation({
+    required this.deviceId,
+    required this.publicKey,
+    required this.createdAt,
+  });
+
+  final String deviceId;
+  final String publicKey;
+  final DateTime createdAt;
+}
+
+/// Signed QR invitation codec. It verifies identity ownership, but does not
+/// itself establish a transport connection or encrypt chat messages.
+class DeviceInvitationCodec {
+  DeviceInvitationCodec._();
+
+  static const _protocol = 'haychat-device-invite';
+  static const _version = 1;
+  static final _signer = Ed25519();
+
+  static Future<String> create(SimpleKeyPair keyPair) async {
+    final publicKey = await keyPair.extractPublicKey();
+    final createdAt = DateTime.now().toUtc();
+    final random = Random.secure();
+    final nonce = base64UrlEncode(
+      List<int>.generate(18, (_) => random.nextInt(256)),
+    );
+    final publicBytes = base64Encode(publicKey.bytes);
+    final digest = await Sha256().hash(publicKey.bytes);
+    final deviceId = base64UrlEncode(digest.bytes.take(16).toList());
+    final payload = <String, Object>{
+      'protocol': _protocol,
+      'version': _version,
+      'deviceId': deviceId,
+      'publicKey': publicBytes,
+      'createdAt': createdAt.toIso8601String(),
+      'nonce': nonce,
+    };
+    final canonical = utf8.encode(jsonEncode(payload));
+    final signature = await _signer.sign(canonical, keyPair: keyPair);
+    return jsonEncode({
+      'payload': payload,
+      'signature': base64Encode(signature.bytes),
+    });
+  }
+
+  static Future<VerifiedDeviceInvitation> verify(String encoded) async {
+    try {
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map<String, dynamic> ||
+          decoded['payload'] is! Map ||
+          decoded['signature'] is! String) {
+        throw const FormatException('Invalid device invitation');
+      }
+      final payload = Map<String, dynamic>.from(decoded['payload'] as Map);
+      if (payload['protocol'] != _protocol || payload['version'] != _version) {
+        throw const FormatException('Unsupported invitation version');
+      }
+      final publicBytes = base64Decode(_string(payload, 'publicKey'));
+      final signatureBytes = base64Decode(decoded['signature'] as String);
+      final publicKey = SimplePublicKey(
+        publicBytes,
+        type: KeyPairType.ed25519,
+      );
+      final digest = await Sha256().hash(publicBytes);
+      final expectedId =
+          base64UrlEncode(digest.bytes.take(16).toList());
+      if (_string(payload, 'deviceId') != expectedId) {
+        throw const FormatException('Device identity fingerprint mismatch');
+      }
+      final signature = Signature(signatureBytes, publicKey: publicKey);
+      final canonical = utf8.encode(jsonEncode(payload));
+      final valid = await _signer.verify(
+        canonical,
+        signature: signature,
+      );
+      if (!valid) throw const FormatException('Invalid invitation signature');
+      return VerifiedDeviceInvitation(
+        deviceId: expectedId,
+        publicKey: base64Encode(publicBytes),
+        createdAt: DateTime.parse(_string(payload, 'createdAt')).toUtc(),
+      );
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw const FormatException('Malformed or invalid device invitation');
+    }
+  }
+
+  static String _string(Map<String, dynamic> value, String key) {
+    final item = value[key];
+    if (item is! String || item.isEmpty) {
+      throw const FormatException('Invalid device invitation fields');
+    }
+    return item;
+  }
+}
+
+/// Keeps the Ed25519 signing key in OS-protected secure storage.
+class DeviceIdentityService {
+  DeviceIdentityService({FlutterSecureStorage? storage})
+      : _storage = storage ?? const FlutterSecureStorage();
+
+  static const _privateKeyKey = 'haychat.identity.ed25519.private.v1';
+  static const _publicKeyKey = 'haychat.identity.ed25519.public.v1';
+  final FlutterSecureStorage _storage;
+  final Ed25519 _algorithm = Ed25519();
+
+  Future<SimpleKeyPair> _loadOrCreateKeyPair() async {
+    final privateEncoded = await _storage.read(key: _privateKeyKey);
+    final publicEncoded = await _storage.read(key: _publicKeyKey);
+    if (privateEncoded != null && publicEncoded != null) {
+      final privateBytes = base64Decode(privateEncoded);
+      final publicBytes = base64Decode(publicEncoded);
+      return SimpleKeyPairData(
+        privateBytes,
+        publicKey: SimplePublicKey(publicBytes, type: KeyPairType.ed25519),
+        type: KeyPairType.ed25519,
+      );
+    }
+    final pair = await _algorithm.newKeyPair();
+    final privateBytes = await pair.extractPrivateKeyBytes();
+    final publicKey = await pair.extractPublicKey();
+    await _storage.write(
+      key: _privateKeyKey,
+      value: base64Encode(privateBytes),
+    );
+    await _storage.write(
+      key: _publicKeyKey,
+      value: base64Encode(publicKey.bytes),
+    );
+    return pair;
+  }
+
+  Future<String> createQrInvitation() async {
+    final pair = await _loadOrCreateKeyPair();
+    return DeviceInvitationCodec.create(pair);
+  }
+}
