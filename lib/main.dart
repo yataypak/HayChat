@@ -104,12 +104,7 @@ class _HayChatHomeState extends State<HayChatHome> {
   Widget build(BuildContext context) {
     final pages = [
       _chatPage(),
-      const _FeaturePage(
-        icon: Icons.groups_2_outlined,
-        title: 'Topluluklar',
-        description: 'Gruplarını, duyuru kanallarını ve topluluklarını tek yerde yönet.',
-        features: ['Grup rolleri ve yönetici izinleri', 'Davet bağlantıları ve QR kodu', 'Konu başlıkları ve duyurular', 'Üye şikâyeti ve moderasyon'],
-      ),
+      _communityPage(),
       const _FeaturePage(
         icon: Icons.explore_outlined,
         title: 'Keşfet',
@@ -306,19 +301,162 @@ class _HayChatHomeState extends State<HayChatHome> {
     );
   }
 
+  Widget _communityPage() {
+    final conversations = _chatRepository.watchConversations();
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Gruplar ve kanallar', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+                    SizedBox(height: 3),
+                    Text('Bu cihazda oluşturduğun alanlar'),
+                  ],
+                ),
+              ),
+              IconButton.filledTonal(
+                tooltip: 'Grup veya kanal oluştur',
+                onPressed: _showNewChatInfo,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<List<Conversation>>(
+            stream: conversations,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Center(child: Text('Topluluk verileri açılamadı.'));
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final items = snapshot.data!
+                  .where((item) => item.kind != ConversationKind.direct)
+                  .toList();
+              if (items.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.groups_2_outlined, size: 52),
+                        const SizedBox(height: 12),
+                        const Text('Henüz grup veya kanalın yok'),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Grup sohbeti veya duyuru kanalı oluşturabilirsin. Şimdilik bu alanlar yalnızca cihazında saklanır.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          onPressed: _showNewChatInfo,
+                          icon: const Icon(Icons.add),
+                          label: const Text('Oluştur'),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return ListView.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const Divider(height: 1, indent: 72),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  final isChannel = item.kind == ConversationKind.channel;
+                  return ListTile(
+                    leading: CircleAvatar(
+                      child: Icon(isChannel ? Icons.campaign_outlined : Icons.groups_outlined),
+                    ),
+                    title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(isChannel ? 'Kanal · cihazda yerel' : 'Grup · cihazda yerel'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChatThreadPage(
+                          conversationId: item.id,
+                          title: item.title,
+                          repository: _chatRepository,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _showNewChatInfo() async {
+    final kind = await showModalBottomSheet<ConversationKind>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.person_add_alt_1),
+              title: const Text('Yeni özel sohbet'),
+              subtitle: const Text('Bir kişiyle bire bir sohbet alanı'),
+              onTap: () => Navigator.pop(context, ConversationKind.direct),
+            ),
+            ListTile(
+              leading: const Icon(Icons.groups_outlined),
+              title: const Text('Grup oluştur'),
+              subtitle: const Text('Birden fazla kişi için grup alanı'),
+              onTap: () => Navigator.pop(context, ConversationKind.group),
+            ),
+            ListTile(
+              leading: const Icon(Icons.campaign_outlined),
+              title: const Text('Kanal oluştur'),
+              subtitle: const Text('Duyuru ve yayın kanalı alanı'),
+              onTap: () => Navigator.pop(context, ConversationKind.channel),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (kind == null || !mounted) return;
+
     final controller = TextEditingController();
     final title = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Yeni sohbet'),
+        title: Text(switch (kind) {
+          ConversationKind.direct => 'Yeni özel sohbet',
+          ConversationKind.group => 'Yeni grup',
+          ConversationKind.channel => 'Yeni kanal',
+        }),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Sohbet adı', hintText: 'Örn. Ayşe'),
+          maxLength: 60,
+          decoration: InputDecoration(
+            labelText: switch (kind) {
+              ConversationKind.direct => 'Kişi adı',
+              ConversationKind.group => 'Grup adı',
+              ConversationKind.channel => 'Kanal adı',
+            },
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Vazgeç')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
             child: const Text('Oluştur'),
@@ -328,14 +466,22 @@ class _HayChatHomeState extends State<HayChatHome> {
     );
     controller.dispose();
     if (title == null || title.trim().isEmpty || !mounted) return;
+
     final id = 'local-${DateTime.now().microsecondsSinceEpoch}';
+    final memberIds = switch (kind) {
+      ConversationKind.direct => const ['local-user', 'unverified-peer'],
+      ConversationKind.group => const ['local-user', 'members-pending'],
+      ConversationKind.channel => const ['local-user'],
+    };
     await _chatRepository.addConversation(
       id: id,
-      kind: ConversationKind.direct,
+      kind: kind,
       title: title.trim(),
-      memberIds: const ['local-user', 'unverified-peer'],
+      memberIds: memberIds,
     );
     if (!mounted) return;
+    if (kind == ConversationKind.direct) setState(() => _tab = 0);
+    if (kind != ConversationKind.direct) setState(() => _tab = 1);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ChatThreadPage(
@@ -346,7 +492,9 @@ class _HayChatHomeState extends State<HayChatHome> {
       ),
     );
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Sohbet cihazına kaydedildi. Karşı tarafa mesaj iletimi henüz etkin değil.')),
+      const SnackBar(
+        content: Text('Alan cihazına kaydedildi. Üye daveti ve ağ üzerinden paylaşım henüz etkin değil.'),
+      ),
     );
   }
 
