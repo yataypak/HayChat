@@ -8,6 +8,7 @@ import 'features/chat/domain/conversation.dart';
 import 'features/backup/data/backup_document.dart';
 import 'features/backup/data/local_backup_file_service.dart';
 import 'features/identity/presentation/device_pairing_page.dart';
+import 'features/transport/presentation/direct_peer_link_page.dart';
 import 'features/chat/presentation/chat_thread_page.dart';
 
 void main() => runApp(const HayChatApp());
@@ -544,6 +545,8 @@ class _SettingsPageState extends State<SettingsPage> {
             const Divider(height: 1),
             _settingsTile(Icons.devices_outlined, 'Cihazı QR ile eşleştir', 'İmzalı cihaz davetini göster veya tara', _openDevicePairing),
             const Divider(height: 1),
+            _settingsTile(Icons.wifi_tethering, 'Doğrudan bağlantı testi', 'İki cihaz arasında WebRTC veri kanalı', _openDirectPeerLink),
+            const Divider(height: 1),
             _settingsTile(Icons.verified_user_outlined, 'Güvenlik merkezi', 'Şifreleme ve güvenlik kontrolleri', () => _info('Güvenlik merkezi', 'Uçtan uca şifreleme entegrasyonu tamamlanmadan sohbetler şifreli olarak tanımlanmayacaktır.')),
           ]),
         ),
@@ -610,6 +613,14 @@ class _SettingsPageState extends State<SettingsPage> {
           ]),
         ),
       ],
+    );
+  }
+
+  void _openDirectPeerLink() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const DirectPeerLinkPage(),
+      ),
     );
   }
 
