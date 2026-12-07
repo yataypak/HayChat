@@ -29,14 +29,14 @@ The API is available at `http://127.0.0.1:8080`. Check `/healthz` for liveness a
 
 ## Not implemented yet
 
-This is not a production messaging backend. The OTP code currently provides reusable cryptographic primitives only. There is no SMS provider integration, code-request endpoint, code-verification endpoint, registration/login flow, token issuance, authenticated WebSocket transport, server-side message submission/delivery, media storage, push notifications, or end-to-end encryption. Do not treat a generated or stored challenge as proof that a phone number was verified.
+This is not a production messaging backend. The OTP code currently provides reusable cryptographic primitives only. There is no SMS provider integration, code-request endpoint, code-verification endpoint, registration/login flow, token issuance, authenticated WebSocket transport, server-side message submission/delivery, media storage, push notifications, or end-to-end encryption. The product requirement is that basic registration and messaging must not depend on SMS or any paid third-party API; phone verification will remain optional. Do not treat a generated or stored challenge as proof that a phone number was verified.
 
 The SQL schema is a data-model foundation, not proof of E2EE. Client key management, an audited protocol, and security review remain necessary. OTP production use requires a dedicated secret of at least 32 bytes and an SMS provider; the OTP must never be returned by an API or written to logs.
 
 ## Next implementation sequence
 
-1. Integrate an SMS delivery provider and implement abuse-resistant code request/verification endpoints using the new primitives.
-2. Add registration/login with Argon2id password hashing, short-lived access tokens, refresh-token rotation, device revocation, and rate limits.
+1. Implement provider-independent username/password or passkey registration/login, recovery codes, short-lived access tokens, refresh-token rotation, device revocation and rate limits.
+2. Keep phone verification as an optional SMS-provider adapter; the core account flow must work without it.
 3. Add authenticated WebSocket sessions, durable outbox dispatch, acknowledgements, reconnect cursors, and idempotent message submission.
 4. Integrate an audited end-to-end encryption protocol; do not invent a cryptographic protocol.
 5. Add media upload/download, push notifications, backup/restore, abuse controls, and operational monitoring.
