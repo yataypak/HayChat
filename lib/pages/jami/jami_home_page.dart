@@ -289,41 +289,77 @@ class _JamiHomePageState extends State<JamiHomePage> {
   }
 
   Future<void> _addChannelMembers(JamiConversation conversation) async {
-    final members = TextEditingController();
-    final value = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Kanala üye ekle'),
-        content: TextField(
-          controller: members,
-          autofocus: true,
-          minLines: 2,
-          maxLines: 5,
-          decoration: const InputDecoration(
-            labelText: 'Jami kişi kimlikleri',
-            hintText: 'Her satıra veya virgülle ayırarak yaz',
-          ),
+    final contacts = _session.contacts
+        .where((contact) => !contact.isBlocked && contact.uri.isNotEmpty)
+        .toList(growable: false);
+    if (contacts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Önce Jami kişilerinizi ekleyin; ardından kanala davet edebilirsiniz.'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Vazgeç'),
+      );
+      return;
+    }
+
+    final selectedUris = <String>{};
+    final memberUris = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Kanala üye ekle'),
+          content: SizedBox(
+            width: 440,
+            height: 360,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: contacts.length,
+              itemBuilder: (context, index) {
+                final contact = contacts[index];
+                final label = contact.username.isNotEmpty
+                    ? contact.username
+                    : contact.ringId;
+                return CheckboxListTile(
+                  value: selectedUris.contains(contact.uri),
+                  title: Text(
+                    label.isEmpty ? contact.uri : label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    contact.uri,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onChanged: (checked) => setDialogState(() {
+                    if (checked == true) {
+                      selectedUris.add(contact.uri);
+                    } else {
+                      selectedUris.remove(contact.uri);
+                    }
+                  }),
+                );
+              },
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, members.text),
-            child: const Text('Üyeleri davet et'),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: selectedUris.isEmpty
+                  ? null
+                  : () => Navigator.pop(
+                        dialogContext,
+                        selectedUris.toList(growable: false),
+                      ),
+              child: const Text('Seçilenleri davet et'),
+            ),
+          ],
+        ),
       ),
     );
-    members.dispose();
-    if (value == null) return;
-    final memberUris = value
-        .split(RegExp(r'[,\n]+'))
-        .map((uri) => uri.trim())
-        .where((uri) => uri.isNotEmpty)
-        .toList();
-    if (memberUris.isEmpty) return;
+    if (memberUris == null || memberUris.isEmpty) return;
     await _perform(() => _session.addChannelMembers(
           conversationUri: conversation.uri,
           memberUris: memberUris,
