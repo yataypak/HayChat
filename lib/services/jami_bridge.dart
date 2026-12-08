@@ -44,6 +44,24 @@ class JamiBridge {
         .toList(growable: false);
   }
 
+  /// Opens or creates a direct conversation with a Jami peer.
+  static Future<JamiConversation> openConversation({
+    required String accountId,
+    required String peerUri,
+  }) async {
+    final value = await _channel.invokeMapMethod<String, dynamic>(
+      'conversations.open',
+      <String, Object?>{
+        'accountId': accountId,
+        'peerUri': peerUri,
+      },
+    );
+    if (value == null || (value['uri'] as String? ?? '').isEmpty) {
+      throw StateError('Jami did not return the conversation');
+    }
+    return JamiConversation.fromMap(value);
+  }
+
   static Future<List<JamiConversation>> listConversations({
     required String accountId,
   }) async {
