@@ -21,8 +21,8 @@ import 'package:matrix/matrix.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/custom_scroll_behaviour.dart';
-import 'matrix.dart';
 import 'haychat_startup_splash.dart';
+import 'matrix.dart';
 
 class FluffyChatApp extends StatelessWidget {
   final Widget? testWidget;
