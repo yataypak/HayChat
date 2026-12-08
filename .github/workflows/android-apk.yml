@@ -40,6 +40,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Android SDK manager
+        uses: android-actions/setup-android@v3
+
       - name: Install pinned Android native toolchains
         run: |
           yes | sdkmanager --licenses >/dev/null
