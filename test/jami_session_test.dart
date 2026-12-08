@@ -99,8 +99,8 @@ void main() {
 
     final session = JamiSession();
     await session.refresh();
-    expect(() => session.selectAccount('disabled'), throwsArgumentError);
-    expect(() => session.selectAccount('missing'), throwsArgumentError);
+    await expectLater(session.selectAccount('disabled'), throwsArgumentError);
+    await expectLater(session.selectAccount('missing'), throwsArgumentError);
     session.dispose();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
