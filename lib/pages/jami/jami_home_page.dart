@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:collection/collection.dart';
 
 import 'package:fluffychat/services/jami_bridge.dart';
@@ -373,6 +375,26 @@ class _JamiHomePageState extends State<JamiHomePage> {
     });
   }
 
+  Future<void> _showMessageActions(String messageText) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListTile(
+          leading: const Icon(Icons.copy_rounded),
+          title: const Text('Mesajı kopyala'),
+          onTap: () => Navigator.pop(sheetContext, 'copy'),
+        ),
+      ),
+    );
+    if (action != 'copy' || messageText.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: messageText));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mesaj panoya kopyalandı.')),
+      );
+    }
+  }
+
   Future<void> _sendMessage() async {
     final uri = _selectedUri;
     final text = _composer.text.trim();
@@ -633,7 +655,9 @@ class _JamiHomePageState extends State<JamiHomePage> {
                     final time = _messageTime(message.timestamp);
                     final author = message.author.trim();
                     final colors = Theme.of(context).colorScheme;
-                    return Align(
+                    return GestureDetector(
+                      onLongPress: () => _showMessageActions(message.text),
+                      child: Align(
                       alignment: isIncoming
                           ? Alignment.centerLeft
                           : Alignment.centerRight,
@@ -686,6 +710,7 @@ class _JamiHomePageState extends State<JamiHomePage> {
                             ],
                           ],
                         ),
+                      ),
                       ),
                     );
                   },
