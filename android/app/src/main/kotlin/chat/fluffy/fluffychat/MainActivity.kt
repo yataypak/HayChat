@@ -52,7 +52,7 @@ class MainActivity : FlutterFragmentActivity() {
                                 val conversation = account?.getConversations()?.firstOrNull {
                                     it.uri.rawRingId == participant || it.uri.uri == participant
                                 }
-                                conversation?.mode?.blockingFirst()?.name != "OneToOne"
+                                conversation?.mode?.blockingFirst()?.name?.let { it != "OneToOne" } ?: false
                             }.getOrDefault(false)
                         )
                         runOnUiThread { events.success(payload) }
