@@ -48,10 +48,7 @@ android {
     sourceSets {
         getByName("main") {
             manifest.srcFile(jamiRoot.resolve("app/src/main/AndroidManifest.xml"))
-            java.srcDirs(
-                jamiRoot.resolve("app/src/main/java"),
-                jamiRoot.resolve("app/src/noPush/java")
-            )
+            java.srcDirs(jamiRoot.resolve("app/src/main/java"))
             res.srcDirs(
                 jamiRoot.resolve("app/src/main/res"),
                 jamiRoot.resolve("app/src/noPush/res")
@@ -119,6 +116,14 @@ dependencies {
     }
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("androidx.documentfile:documentfile:1.1.0")
+}
+
+sourceSets {
+    main {
+        proto {
+            srcDir(jamiRoot.resolve("app/src/main/proto"))
+        }
+    }
 }
 
 protobuf {
