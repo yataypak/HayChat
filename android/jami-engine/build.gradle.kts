@@ -11,7 +11,7 @@ val jamiRoot = rootProject.projectDir.resolve("../vendor/jami-client-android/jam
 
 android {
     namespace = "cx.ring"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
@@ -103,8 +103,8 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     implementation("com.google.dagger:hilt-android:2.60.1")
     ksp("com.google.dagger:hilt-android-compiler:2.60.1")
-    implementation("com.bumptech.glide:glide:5.0.10")
-    ksp("com.github.bumptech.glide:ksp:5.0.10")
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    annotationProcessor("com.github.bumptech.glide:compiler:4.16.0")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation("io.reactivex.rxjava3:rxandroid:3.0.2")
     implementation("io.reactivex.rxjava3:rxjava:3.1.12")
