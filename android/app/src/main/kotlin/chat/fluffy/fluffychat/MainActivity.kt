@@ -94,6 +94,24 @@ class MainActivity : FlutterFragmentActivity() {
                                         "enabled" to account.isEnabled
                                     )
                                 }
+                            "conversations.open" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val peerUri = call.argument<String>("peerUri")
+                                    ?: throw IllegalArgumentException("peerUri is required")
+                                val peer = JamiUri.fromString(peerUri)
+                                val conversation = app.mAccountService
+                                    .startConversation(accountId, listOf(peer))
+                                    .blockingGet()
+                                mapOf(
+                                    "uri" to conversation.uri.uri,
+                                    "accountId" to conversation.accountId,
+                                    "isGroup" to conversation.isSwarm,
+                                    "mode" to conversation.mode.blockingFirst().name,
+                                    "lastMessage" to (conversation.lastEvent?.body ?: ""),
+                                    "lastMessageAt" to (conversation.lastEvent?.timestamp ?: 0L)
+                                )
+                            }
                             "conversations.list" -> {
                                 val accountId = call.argument<String>("accountId")
                                     ?: throw IllegalArgumentException("accountId is required")
