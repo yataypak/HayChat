@@ -152,6 +152,51 @@ class _JamiHomePageState extends State<JamiHomePage> {
     });
   }
 
+  Future<void> _createGroup() async {
+    final members = TextEditingController();
+    final values = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Grup sohbeti oluştur'),
+        content: SizedBox(
+          width: 420,
+          child: TextField(
+            controller: members,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              labelText: 'Jami kişi kimlikleri',
+              hintText: 'Her satıra veya virgülle ayırarak yaz',
+              helperText: 'En az bir kişi eklemelisin.',
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, members.text),
+            child: const Text('Grubu oluştur'),
+          ),
+        ],
+      ),
+    );
+    members.dispose();
+    if (values == null) return;
+    final memberUris = values.split(RegExp(r'[,\\n]'))
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList();
+    if (memberUris.isEmpty) return;
+    await _perform(() async {
+      final conversation = await _session.createGroup(memberUris);
+      if (mounted) setState(() => _selectedUri = conversation.uri);
+    });
+  }
+
   Future<void> _openConversation(JamiConversation conversation) async {
     await _perform(() async {
       await _session.loadMessages(conversation.uri);
@@ -225,6 +270,12 @@ class _JamiHomePageState extends State<JamiHomePage> {
                 onPressed: _busy ? null : () => _perform(_session.refresh),
                 icon: const Icon(Icons.refresh),
               ),
+              if (account != null && _selectedUri == null)
+                IconButton(
+                  tooltip: 'Grup oluştur',
+                  onPressed: _busy ? null : _createGroup,
+                  icon: const Icon(Icons.group_add),
+                ),
               if (account != null && _selectedUri == null)
                 IconButton(
                   tooltip: 'Kişi ekle',
