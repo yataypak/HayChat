@@ -206,7 +206,13 @@ class MatrixState extends State<Matrix> {
   void initState() {
     super.initState();
     _listener = AppLifecycleListener(onStateChange: didChangeAppLifecycleState);
-    initMatrix();
+    // Jami is HayChat's active messaging engine. Keep the legacy Matrix
+    // provider available only for routes being migrated, but do not start its
+    // notification handlers or client subscriptions when no Matrix clients
+    // are supplied by the Jami-first application bootstrap.
+    if (widget.clients.isNotEmpty) {
+      initMatrix();
+    }
   }
 
   AppLifecycleListener? _listener;
