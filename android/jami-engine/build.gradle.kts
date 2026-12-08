@@ -18,6 +18,9 @@ android {
     defaultConfig {
         minSdk = 26
         buildConfigField("String", "APPLICATION_ID", "\"chat.fluffy.fluffychat\"")
+        buildConfigField("String", "VERSION_NAME", "\"20261106-01\"")
+        buildConfigField("String", "FLAVOR", "\"noPush\"")
+        consumerProguardFiles(jamiRoot.resolve("app/proguard-rules.pro"))
         externalNativeBuild {
             cmake {
                 arguments += listOf(
