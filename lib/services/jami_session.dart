@@ -174,14 +174,24 @@ class JamiSession extends ChangeNotifier {
     _notifyIfAlive();
   }
 
-  Future<JamiConversation> createGroup(List<String> memberUris) async {
+  Future<JamiConversation> createGroup({
+    required List<String> memberUris,
+    required String title,
+    String description = '',
+  }) async {
     final members = memberUris.map((uri) => uri.trim()).where((uri) => uri.isNotEmpty).toSet().toList();
     if (members.isEmpty) {
-      throw ArgumentError('At least one group member is required');
+      throw ArgumentError('At least one channel member is required');
+    }
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) {
+      throw ArgumentError('Channel name is required');
     }
     final conversation = await JamiBridge.createGroup(
       accountId: _requireAccount(),
       memberUris: members,
+      title: cleanTitle,
+      description: description.trim(),
     );
     await refreshConversations();
     await loadMessages(conversation.uri);
