@@ -207,6 +207,76 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+
+  test('channel profile edits are validated and synced through Jami', () async {
+    const channel = MethodChannel('chat.haychat/jami');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'runtime.status':
+          return {'ready': true, 'daemonRunning': true};
+        case 'accounts.list':
+          return [
+            {
+              'id': 'active-account',
+              'alias': 'HayChat',
+              'username': '',
+              'isJami': true,
+              'isSip': false,
+              'enabled': true,
+            },
+          ];
+        case 'conversations.list':
+          return [
+            {
+              'uri': 'swarm:channel-123',
+              'accountId': 'active-account',
+              'isGroup': true,
+              'title': 'Yeni Kanal Adı',
+              'description': 'Yeni açıklama',
+              'mode': 'INVITES_ONLY',
+              'lastMessage': '',
+              'lastMessageAt': 0,
+            },
+          ];
+        case 'contacts.list':
+          return <dynamic>[];
+        case 'groups.updateProfile':
+          expect(call.arguments, {
+            'accountId': 'active-account',
+            'conversationUri': 'swarm:channel-123',
+            'title': 'Yeni Kanal Adı',
+            'description': 'Yeni açıklama',
+          });
+          return true;
+        default:
+          fail('Unexpected Jami method: ' + call.method);
+      }
+    });
+
+    final session = JamiSession();
+    await session.refresh();
+    await expectLater(
+      session.updateChannelProfile(
+        conversationUri: 'swarm:channel-123',
+        title: '   ',
+      ),
+      throwsArgumentError,
+    );
+    await session.updateChannelProfile(
+      conversationUri: 'swarm:channel-123',
+      title: ' Yeni Kanal Adı ',
+      description: ' Yeni açıklama ',
+    );
+
+    expect(session.conversations.single.title, 'Yeni Kanal Adı');
+    expect(session.conversations.single.description, 'Yeni açıklama');
+
+    session.dispose();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
   test('session rejects a disabled or unknown account', () async {
     const channel = MethodChannel('chat.haychat/jami');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
