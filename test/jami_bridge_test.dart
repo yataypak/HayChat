@@ -1,9 +1,44 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/services/jami_bridge.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('createAccount sends the requested profile to the native Jami host', () async {
+    const channel = MethodChannel('chat.haychat/jami');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'accounts.create');
+      expect(call.arguments, {
+        'alias': 'HayChat Kullanıcısı',
+        'username': 'haychat_user',
+        'password': 'archive-pass',
+      });
+      return {
+        'id': 'new-account',
+        'alias': 'HayChat Kullanıcısı',
+        'username': 'haychat_user',
+        'isJami': true,
+        'isSip': false,
+        'enabled': true,
+      };
+    });
+
+    final account = await JamiBridge.createAccount(
+      alias: 'HayChat Kullanıcısı',
+      username: 'haychat_user',
+      password: 'archive-pass',
+    );
+
+    expect(account.id, 'new-account');
+    expect(account.isJami, isTrue);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
   group('Jami bridge models', () {
     test('parses account identity and capabilities', () {
       final account = JamiAccount.fromMap({
