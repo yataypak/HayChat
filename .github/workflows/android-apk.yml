@@ -48,6 +48,30 @@ jobs:
           python -m pip install --disable-pip-version-check cairosvg pillow
           python scripts/generate_brand_assets.py
 
+      # Flutter's included Gradle build uses its own plugin repositories.
+      # Add Maven Central there as well so Kotlin DSL artifacts resolve reliably.
+      - name: Configure repositories for Flutter's included Gradle build
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          settings = Path(os.environ["FLUTTER_ROOT"]) / "packages/flutter_tools/gradle/settings.gradle.kts"
+          source = settings.read_text()
+          if "pluginManagement {" not in source:
+              repositories = """pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+
+          """
+              settings.write_text(repositories + source)
+          PY
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
