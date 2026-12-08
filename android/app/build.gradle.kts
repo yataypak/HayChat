@@ -33,7 +33,7 @@ configurations.all {
 android {
     namespace = "chat.fluffy.fluffychat"
     compileSdk = 36
-    ndkVersion = "30.0.16248370"
+    ndkVersion = "26.1.10909125"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
