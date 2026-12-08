@@ -232,6 +232,22 @@ class MainActivity : FlutterFragmentActivity() {
                                     "description" to (profile.description ?: description)
                                 )
                             }
+                            "groups.updateProfile" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val conversationUri = call.argument<String>("conversationUri")
+                                    ?: throw IllegalArgumentException("conversationUri is required")
+                                val title = call.argument<String>("title")?.trim().orEmpty()
+                                val description = call.argument<String>("description")?.trim().orEmpty()
+                                require(title.isNotBlank()) { "Channel name is required" }
+                                val conversationId = JamiUri.fromString(conversationUri).rawRingId
+                                app.mAccountService.updateConversationInfo(
+                                    accountId,
+                                    conversationId,
+                                    mapOf("title" to title, "description" to description)
+                                ).blockingAwait()
+                                true
+                            }
                             "groups.addMembers" -> {
                                 val accountId = call.argument<String>("accountId")
                                     ?: throw IllegalArgumentException("accountId is required")
