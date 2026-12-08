@@ -26,6 +26,7 @@ import 'package:universal_html/universal_html.dart' as web;
 
 import 'config/setting_keys.dart';
 import 'widgets/fluffy_chat_app.dart';
+import 'widgets/jami_app.dart';
 
 ReceivePort? mainIsolateReceivePort;
 
@@ -41,16 +42,6 @@ void main(List<String> args) => runZonedGuarded(() async {
   );
 
   isIntegrationTest = args.singleOrNull == 'integration_test';
-  if (PlatformInfos.isAndroid) {
-    final port = mainIsolateReceivePort = ReceivePort();
-    IsolateNameServer.removePortNameMapping(AppConfig.mainIsolatePortName);
-    IsolateNameServer.registerPortWithName(
-      port.sendPort,
-      AppConfig.mainIsolatePortName,
-    );
-    await waitForPushIsolateDone();
-  }
-
   // Sanitize hash for OIDC:
   if (kIsWeb) {
     final hash = web.window.location.hash;
@@ -66,6 +57,11 @@ void main(List<String> args) => runZonedGuarded(() async {
 
   final store = await AppSettings.init();
   Logs().i('Welcome to ${AppSettings.applicationName.value} <3');
+
+  if (PlatformInfos.isAndroid) {
+    await startJamiGui(store);
+    return;
+  }
 
   kEnableMatrixSdkBenchmarks = AppSettings.benchmarksInLogs.value;
 
@@ -112,6 +108,25 @@ void main(List<String> args) => runZonedGuarded(() async {
   );
   await startGui(clients, store);
 }, ErrorReporter.onFlutterError);
+
+/// Start the Android HayChat experience on the embedded Jami transport.
+Future<void> startJamiGui(SharedPreferences store) async {
+  String? pin;
+  var useBiometrics = false;
+  try {
+    pin = await const FlutterSecureStorage().read(key: 'chat.fluffy.app_lock');
+    useBiometrics = (await const FlutterSecureStorage().read(
+      key: 'chat.fluffy.use_biometrics',
+    )) == 'true';
+  } catch (e, s) {
+    Logs().d('Unable to read PIN from secure storage', e, s);
+  }
+  runApp(HayChatJamiApp(
+    store: store,
+    pincode: pin,
+    useBiometrics: useBiometrics,
+  ));
+}
 
 /// Fetch the pincode for the applock and start the flutter engine.
 Future<void> startGui(List<Client> clients, SharedPreferences store) async {
