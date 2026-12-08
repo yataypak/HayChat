@@ -41,20 +41,31 @@ jobs:
           git -C "$DAEMON_DIR" checkout --detach 604ed234e6e87bec93bd5c826a430385d3ab6f46
           grep -q '%template(BlobMap)' "$DAEMON_DIR/bin/jni/jni_interface.i"
 
-      - name: Remove obsolete callback absent from the daemon API
+      - name: Remove callbacks absent from the generated daemon API
         shell: bash
         run: |
           CALLBACK_FILE="vendor/jami-client-android/jami-android/libjamiclient/src/main/kotlin/net/jami/services/DaemonService.kt"
           python3 - <<'PY'
           from pathlib import Path
+
           path = Path("vendor/jami-client-android/jami-android/libjamiclient/src/main/kotlin/net/jami/services/DaemonService.kt")
           source = path.read_text()
-          start = source.index("        override fun conversationAdded(")
-          end = source.index("        override fun conversationReady(", start)
-          source = source[:start] + source[end:]
+
+          def remove_override(source: str, signature: str) -> str:
+              start = source.find(signature)
+              if start < 0:
+                  raise SystemExit(f"Expected obsolete callback not found: {signature}")
+              close = source.find("\n        }", start)
+              if close < 0:
+                  raise SystemExit(f"Could not find callback end: {signature}")
+              return source[:start] + source[close + len("\n        }"):]
+
+          source = remove_override(source, "        override fun conversationAdded(")
+          source = remove_override(source, "        override fun conferenceInfosUpdated(")
           path.write_text(source)
           PY
           ! grep -q 'override fun conversationAdded(' "$CALLBACK_FILE"
+          ! grep -q 'override fun conferenceInfosUpdated(' "$CALLBACK_FILE"
 
       - name: Verify pinned Jami source and daemon
         shell: bash
