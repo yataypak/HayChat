@@ -43,13 +43,18 @@ jobs:
           cat > "$patch_file" <<'PATCH'
           --- a/lib/crau/crau.h
           +++ b/lib/crau/crau.h
-          @@ -261,6 +261,10 @@
-           #  endif /* CRAU_MAYBE_UNUSED */
-          +#  ifndef CRAU_MAYBE_UNUSED
-          +#   define CRAU_MAYBE_UNUSED
-          +#  endif
+          @@ -251,10 +251,9 @@
+           # else
            
-           void crau_push_context(struct crau_context_stack_st *stack CRAU_MAYBE_UNUSED,
+           # ifndef CRAU_MAYBE_UNUSED
+          -# if defined(__has_c_attribute)
+          -# if __has_c_attribute (__maybe_unused__)
+          -# define CRAU_MAYBE_UNUSED [[__maybe_unused__]]
+          -# endif
+          +# if defined(__has_c_attribute) && \\
+          + __has_c_attribute (__maybe_unused__)
+          +# define CRAU_MAYBE_UNUSED [[__maybe_unused__]]
+           # elif defined(__GNUC__)
           PATCH
           python3 - <<'PY'
           from pathlib import Path
