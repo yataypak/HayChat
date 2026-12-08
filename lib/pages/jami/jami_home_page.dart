@@ -236,6 +236,48 @@ class _JamiHomePageState extends State<JamiHomePage> {
     });
   }
 
+  Future<void> _addChannelMembers(JamiConversation conversation) async {
+    final members = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Kanala üye ekle'),
+        content: TextField(
+          controller: members,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            labelText: 'Jami kişi kimlikleri',
+            hintText: 'Her satıra veya virgülle ayırarak yaz',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, members.text),
+            child: const Text('Üyeleri davet et'),
+          ),
+        ],
+      ),
+    );
+    members.dispose();
+    if (value == null) return;
+    final memberUris = value
+        .split(RegExp(r'[,\\n]+'))
+        .map((uri) => uri.trim())
+        .where((uri) => uri.isNotEmpty)
+        .toList();
+    if (memberUris.isEmpty) return;
+    await _perform(() => _session.addChannelMembers(
+          conversationUri: conversation.uri,
+          memberUris: memberUris,
+        ));
+  }
+
   Future<void> _openConversation(JamiConversation conversation) async {
     await _perform(() async {
       await _session.loadMessages(conversation.uri);
@@ -316,6 +358,12 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   tooltip: 'Kanal oluştur',
                   onPressed: _busy ? null : _createGroup,
                   icon: const Icon(Icons.group_add),
+                ),
+              if (selected?.isGroup == true)
+                IconButton(
+                  tooltip: 'Kanala üye ekle',
+                  onPressed: _busy ? null : () => _addChannelMembers(selected),
+                  icon: const Icon(Icons.person_add_alt_1),
                 ),
               if (account != null && _selectedUri == null)
                 IconButton(
