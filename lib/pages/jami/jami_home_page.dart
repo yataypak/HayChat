@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
-
 import 'package:collection/collection.dart';
-
 import 'package:fluffychat/services/jami_bridge.dart';
 import 'package:fluffychat/services/jami_session.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Jami-first HayChat home. The existing Matrix screens remain available while
