@@ -8,16 +8,12 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:collection/collection.dart';
-import 'package:fluffychat/config/app_config.dart';
-import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
 import 'package:fluffychat/utils/notifications/background_push.dart';
 import 'package:fluffychat/utils/notifications/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/utils/start_push_foreground_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:matrix/matrix.dart';
@@ -28,8 +24,6 @@ import 'config/setting_keys.dart';
 import 'widgets/fluffy_chat_app.dart';
 
 ReceivePort? mainIsolateReceivePort;
-
-bool _vodozemacInitialized = false;
 
 bool isIntegrationTest = false;
 
@@ -67,44 +61,13 @@ void main(List<String> args) => runZonedGuarded(() async {
   final store = await AppSettings.init();
   Logs().i('Welcome to ${AppSettings.applicationName.value} <3');
 
-  kEnableMatrixSdkBenchmarks = AppSettings.benchmarksInLogs.value;
-
-  if (!_vodozemacInitialized) {
-    await vod.init(
-      wasmPath: './assets/assets/vodozemac/${AppConfig.vodozemacVersion}/',
-    );
-    _vodozemacInitialized = true;
-  }
-
   Logs().nativeColors = !PlatformInfos.isIOS;
 
-  // If the app starts in detached mode, we assume that it is in
-  // background fetch mode for processing push notifications. This is
-  // currently only supported on Android.
-  if (PlatformInfos.isAndroid &&
-      AppLifecycleState.detached == WidgetsBinding.instance.lifecycleState) {
-    await ForegroundServices.startService('background_push');
-
-    final clients = await ClientManager.getClients(store: store);
-
-    // Do not send online presences when app is in background fetch mode.
-    for (final client in clients) {
-      client.backgroundSync = false;
-      client.syncPresence = PresenceType.offline;
-    }
-
-    // In the background fetch mode we do not want to waste ressources with
-    // starting the Flutter engine but process incoming push notifications.
-    BackgroundPush.clientOnly(clients);
-    // To start the flutter engine afterwards we add an custom observer.
-    WidgetsBinding.instance.addObserver(AppStarter(clients, store));
-    Logs().i(
-      '${AppSettings.applicationName.value} started in background-fetch mode. No GUI will be created unless the app is no longer detached.',
-    );
-    return;
-  }
-
-  final clients = await ClientManager.getClients(store: store);
+  // HayChat's foreground messaging engine is Jami. Do not initialize
+  // Matrix clients or its background-sync isolate during normal startup.
+  // Legacy Matrix screens remain in the source tree temporarily, but the
+  // default app route is the Jami workspace.
+  const clients = <Client>[];
 
   // Started in foreground mode.
   Logs().i(
@@ -155,30 +118,3 @@ Future<void> startGui(List<Client> clients, SharedPreferences store) async {
   );
 }
 
-/// Watches the lifecycle changes to start the application when it
-/// is no longer detached.
-class AppStarter with WidgetsBindingObserver {
-  final List<Client> clients;
-  final SharedPreferences store;
-  bool guiStarted = false;
-
-  AppStarter(this.clients, this.store);
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (guiStarted) return;
-    if (state == AppLifecycleState.detached) return;
-
-    Logs().i(
-      '${AppSettings.applicationName.value} switches from the detached background-fetch mode to ${state.name} mode. Rendering GUI...',
-    );
-    // Switching to foreground mode needs to reenable send online sync presence.
-    for (final client in clients) {
-      client.backgroundSync = true;
-      client.syncPresence = PresenceType.online;
-    }
-    startGui(clients, store);
-    // We must make sure that the GUI is only started once.
-    guiStarted = true;
-  }
-}
