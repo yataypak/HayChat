@@ -458,6 +458,35 @@ class _JamiHomePageState extends State<JamiHomePage> {
               ],
             ),
             actions: [
+              if (_session.accounts.length > 1)
+                PopupMenuButton<String>(
+                  tooltip: 'Hesap değiştir',
+                  icon: const Icon(Icons.switch_account),
+                  onSelected: (accountId) => _perform(
+                    () => _session.selectAccount(accountId),
+                  ),
+                  itemBuilder: (context) => _session.accounts
+                      .where((item) => item.enabled)
+                      .map(
+                        (item) => PopupMenuItem<String>(
+                          value: item.id,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.alias.isEmpty ? item.id : item.alias,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (item.id == account?.id)
+                                const Icon(Icons.check_rounded, size: 18),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(growable: false),
+                ),
               IconButton(
                 tooltip: 'Yenile',
                 onPressed: _busy ? null : () => _perform(_session.refresh),
