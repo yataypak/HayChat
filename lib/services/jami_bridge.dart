@@ -15,6 +15,27 @@ class JamiBridge {
     );
   }
 
+  /// Creates a local Jami identity inside the HayChat process.
+  /// A username is optional; when supplied, Jami attempts to register it.
+  static Future<JamiAccount> createAccount({
+    required String alias,
+    String username = '',
+    String password = '',
+  }) async {
+    final value = await _channel.invokeMapMethod<String, dynamic>(
+      'accounts.create',
+      <String, Object?>{
+        'alias': alias,
+        'username': username,
+        'password': password,
+      },
+    );
+    if (value == null || (value['id'] as String? ?? '').isEmpty) {
+      throw StateError('Jami did not return the created account');
+    }
+    return JamiAccount.fromMap(value);
+  }
+
   static Future<List<JamiAccount>> listAccounts() async {
     final values = await _channel.invokeListMethod<dynamic>('accounts.list');
     return (values ?? const <dynamic>[])
