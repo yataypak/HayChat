@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26, feat/embed-jami-runtime, feat/jami-channel-profiles]
   pull_request:
-    branches: [main]
+    branches: [main, feat/embed-jami-runtime]
   workflow_dispatch:
 
 concurrency:
