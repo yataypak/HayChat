@@ -139,6 +139,74 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+
+  test('adding channel members trims and deduplicates Jami identities', () async {
+    const channel = MethodChannel('chat.haychat/jami');
+    var conversationRefreshes = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'runtime.status':
+          return {'ready': true, 'daemonRunning': true};
+        case 'accounts.list':
+          return [
+            {
+              'id': 'active-account',
+              'alias': 'HayChat',
+              'username': '',
+              'isJami': true,
+              'isSip': false,
+              'enabled': true,
+            },
+          ];
+        case 'conversations.list':
+          conversationRefreshes++;
+          return [
+            {
+              'uri': 'swarm:channel-123',
+              'accountId': 'active-account',
+              'isGroup': true,
+              'title': 'HayChat Duyurular',
+              'description': '',
+              'mode': 'INVITES_ONLY',
+              'lastMessage': '',
+              'lastMessageAt': 0,
+            },
+          ];
+        case 'contacts.list':
+          return <dynamic>[];
+        case 'groups.addMembers':
+          expect(call.arguments, {
+            'accountId': 'active-account',
+            'conversationUri': 'swarm:channel-123',
+            'members': ['jami:member-1', 'jami:member-2'],
+          });
+          return true;
+        default:
+          fail('Unexpected Jami method: ' + call.method);
+      }
+    });
+
+    final session = JamiSession();
+    await session.refresh();
+    await session.addChannelMembers(
+      conversationUri: 'swarm:channel-123',
+      memberUris: [
+        ' jami:member-1 ',
+        'jami:member-2',
+        'jami:member-1',
+        '',
+      ],
+    );
+
+    expect(conversationRefreshes, 2);
+    expect(session.conversations.single.title, 'HayChat Duyurular');
+
+    session.dispose();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
   test('session rejects a disabled or unknown account', () async {
     const channel = MethodChannel('chat.haychat/jami');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
