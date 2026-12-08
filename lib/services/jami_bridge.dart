@@ -50,6 +50,60 @@ class JamiBridge {
       },
     );
   }
+
+  static Future<List<JamiMessage>> listMessages({
+    required String accountId,
+    required String conversationUri,
+  }) async {
+    final values = await _channel.invokeListMethod<dynamic>(
+      'messages.list',
+      <String, Object?>{
+        'accountId': accountId,
+        'conversationUri': conversationUri,
+      },
+    );
+    return (values ?? const <dynamic>[])
+        .whereType<Map<dynamic, dynamic>>()
+        .map(JamiMessage.fromMap)
+        .toList(growable: false);
+  }
+
+  static Future<JamiConversation> createGroup({
+    required String accountId,
+    required List<String> memberUris,
+  }) async {
+    final value = await _channel.invokeMapMethod<String, dynamic>(
+      'groups.create',
+      <String, Object?>{'accountId': accountId, 'members': memberUris},
+    );
+    if (value == null) throw StateError('Jami did not return the new group');
+    return JamiConversation.fromMap(value);
+  }
+
+  static Future<void> addGroupMembers({
+    required String accountId,
+    required String conversationUri,
+    required List<String> memberUris,
+  }) async {
+    await _channel.invokeMethod<bool>(
+      'groups.addMembers',
+      <String, Object?>{
+        'accountId': accountId,
+        'conversationUri': conversationUri,
+        'members': memberUris,
+      },
+    );
+  }
+
+  static Future<void> addContact({
+    required String accountId,
+    required String uri,
+  }) async {
+    await _channel.invokeMethod<bool>(
+      'contacts.add',
+      <String, Object?>{'accountId': accountId, 'uri': uri},
+    );
+  }
 }
 
 class JamiRuntimeStatus {
@@ -114,5 +168,29 @@ class JamiConversation {
         mode: map['mode'] as String? ?? '',
         lastMessage: map['lastMessage'] as String? ?? '',
         lastMessageAt: (map['lastMessageAt'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class JamiMessage {
+  const JamiMessage({
+    required this.id,
+    required this.author,
+    required this.text,
+    required this.timestamp,
+    required this.incoming,
+  });
+
+  final String id;
+  final String author;
+  final String text;
+  final int timestamp;
+  final bool incoming;
+
+  factory JamiMessage.fromMap(Map<dynamic, dynamic> map) => JamiMessage(
+        id: map['id'] as String? ?? '',
+        author: map['author'] as String? ?? '',
+        text: map['text'] as String? ?? '',
+        timestamp: (map['timestamp'] as num?)?.toInt() ?? 0,
+        incoming: map['incoming'] == true,
       );
 }
