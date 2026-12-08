@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'package:fluffychat/services/jami_session.dart';
@@ -307,4 +309,72 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
   });
+  test('older conversation history cannot replace a newer selection', () async {
+    const channel = MethodChannel('chat.haychat/jami');
+    final firstHistory = Completer<List<dynamic>>();
+    final secondHistory = Completer<List<dynamic>>();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      switch (call.method) {
+        case 'runtime.status':
+          return {'ready': true, 'daemonRunning': true};
+        case 'accounts.list':
+          return [
+            {
+              'id': 'active-account',
+              'alias': 'HayChat',
+              'username': '',
+              'isJami': true,
+              'isSip': false,
+              'enabled': true,
+            },
+          ];
+        case 'conversations.list':
+        case 'contacts.list':
+          return <dynamic>[];
+        case 'messages.list':
+          final uri = (call.arguments as Map)['conversationUri'];
+          if (uri == 'jami:first') return firstHistory.future;
+          if (uri == 'jami:second') return secondHistory.future;
+          fail('Unexpected conversation: $uri');
+        default:
+          fail('Unexpected Jami method: ${call.method}');
+      }
+    });
+
+    final session = JamiSession();
+    await session.refresh();
+    final firstLoad = session.loadMessages('jami:first');
+    final secondLoad = session.loadMessages('jami:second');
+
+    secondHistory.complete([
+      {
+        'id': 'second-message',
+        'author': 'peer-2',
+        'text': 'Yeni konuşma',
+        'timestamp': 1730000002,
+        'incoming': true,
+      },
+    ]);
+    await secondLoad;
+    firstHistory.complete([
+      {
+        'id': 'first-message',
+        'author': 'peer-1',
+        'text': 'Eski konuşma',
+        'timestamp': 1730000001,
+        'incoming': true,
+      },
+    ]);
+    await firstLoad;
+
+    expect(session.activeConversationUri, 'jami:second');
+    expect(session.messagesFor('jami:second').single.text, 'Yeni konuşma');
+    expect(session.messagesFor('jami:first'), isEmpty);
+
+    session.dispose();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
 }
