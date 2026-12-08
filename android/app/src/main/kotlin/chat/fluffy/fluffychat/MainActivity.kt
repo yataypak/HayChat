@@ -238,6 +238,25 @@ class MainActivity : FlutterFragmentActivity() {
                                 app.mAccountService.addConversationMembers(accountId, conversationId, uris).blockingAwait()
                                 true
                             }
+                            "contacts.list" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val account = app.mAccountService.getAccount(accountId)
+                                    ?: throw IllegalArgumentException("Jami account not found")
+                                account.contacts.values
+                                    .filterNot { it.isBlocked || it.isUser }
+                                    .map { contact ->
+                                        mapOf(
+                                            "uri" to contact.uri.uri,
+                                            "ringId" to contact.uri.rawRingId,
+                                            "username" to runCatching {
+                                                contact.username?.blockingGet().orEmpty()
+                                            }.getOrDefault(""),
+                                            "status" to contact.status.name,
+                                            "isBlocked" to contact.isBlocked
+                                        )
+                                    }
+                            }
                             "contacts.add" -> {
                                 val accountId = call.argument<String>("accountId")
                                     ?: throw IllegalArgumentException("accountId is required")
