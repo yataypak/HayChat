@@ -4,7 +4,7 @@ import 'package:collection/collection.dart';
 
 import 'package:fluffychat/services/jami_bridge.dart';
 import 'package:fluffychat/services/jami_session.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Jami-first HayChat home. The existing Matrix screens remain available while
 /// the remaining features are migrated to the embedded Jami runtime.
@@ -214,7 +214,7 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   Text(
                     account == null
                         ? 'Jami bağlantısı'
-                        : 'Jami • ' + account.alias,
+                        : 'Jami • ${account.alias}',
                     style: Theme.of(context).textTheme.labelSmall,
                   ),
               ],
@@ -338,7 +338,7 @@ class _JamiHomePageState extends State<JamiHomePage> {
       child: ListView.separated(
         padding: const EdgeInsets.only(bottom: 88, top: 8),
         itemCount: conversations.length,
-        separatorBuilder: (_, __) => const Divider(height: 1, indent: 76),
+        separatorBuilder: (_, _) => const Divider(height: 1, indent: 76),
         itemBuilder: (context, index) {
           final conversation = conversations[index];
           return ListTile(
