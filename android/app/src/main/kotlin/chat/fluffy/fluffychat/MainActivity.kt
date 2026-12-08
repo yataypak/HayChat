@@ -39,7 +39,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val value: Any? = when (call.method) {
                             "runtime.status" -> mapOf(
                                 "ready" to app.isRuntimeReady,
-                                "daemonRunning" to app.isDaemonRunning
+                                "daemonRunning" to app.daemon.isStarted
                             )
                             "accounts.list" -> app.mAccountService.observableAccountList
                                 .firstOrError().blockingGet().map { account ->
