@@ -208,6 +208,7 @@ class JamiSession extends ChangeNotifier {
       throw ArgumentError('Channel name is required');
     }
     final accountId = _requireAccount();
+    _requireChannel(conversationUri);
     await JamiBridge.updateGroupProfile(
       accountId: accountId,
       conversationUri: conversationUri,
@@ -229,8 +230,10 @@ class JamiSession extends ChangeNotifier {
     if (members.isEmpty) {
       throw ArgumentError('At least one channel member is required');
     }
+    final accountId = _requireAccount();
+    _requireChannel(conversationUri);
     await JamiBridge.addGroupMembers(
-      accountId: _requireAccount(),
+      accountId: accountId,
       conversationUri: conversationUri,
       memberUris: members,
     );
@@ -245,6 +248,22 @@ class JamiSession extends ChangeNotifier {
       unawaited(loadMessages(event.conversationUri));
     }
     unawaited(refreshConversations());
+  }
+
+  void _requireChannel(String conversationUri) {
+    final channel = _conversations.where(
+      (conversation) =>
+          conversation.uri == conversationUri &&
+          conversation.accountId == _activeAccountId &&
+          conversation.isGroup,
+    ).firstOrNull;
+    if (channel == null) {
+      throw ArgumentError.value(
+        conversationUri,
+        'conversationUri',
+        'An active Jami channel is required',
+      );
+    }
   }
 
   String _requireAccount() {
