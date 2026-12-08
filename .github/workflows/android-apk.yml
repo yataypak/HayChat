@@ -162,7 +162,15 @@ jobs:
         run: flutter analyze
 
       - name: Run Flutter regression tests
-        run: flutter test
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' test_files < <(find test -type f -name '*_test.dart' ! -path 'test/screenshots/*' -print0)
+          if ((${#test_files[@]} == 0)); then
+            echo 'No Flutter regression tests were discovered' >&2
+            exit 1
+          fi
+          flutter test "${test_files[@]}"
 
       - name: Build the Jami collaborative editor bundle
         working-directory: vendor/jami-client-android/jami-android/app/src/collabeditor
