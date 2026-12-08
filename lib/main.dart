@@ -4,17 +4,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:collection/collection.dart';
 import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/utils/client_manager.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
-import 'package:fluffychat/utils/notifications/background_push.dart';
-import 'package:fluffychat/utils/notifications/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
-import 'package:fluffychat/utils/start_push_foreground_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_vodozemac/flutter_vodozemac.dart' as vod;
@@ -27,8 +23,6 @@ import 'package:universal_html/universal_html.dart' as web;
 import 'config/setting_keys.dart';
 import 'widgets/fluffy_chat_app.dart';
 import 'widgets/jami_app.dart';
-
-ReceivePort? mainIsolateReceivePort;
 
 bool _vodozemacInitialized = false;
 
@@ -74,14 +68,7 @@ void main(List<String> args) => runZonedGuarded(() async {
 
   Logs().nativeColors = !PlatformInfos.isIOS;
 
-  // If the app starts in detached mode, we assume that it is in
-  // background fetch mode for processing push notifications. This is
-  // currently only supported on Android.
-  if (PlatformInfos.isAndroid &&
-      AppLifecycleState.detached == WidgetsBinding.instance.lifecycleState) {
-    await ForegroundServices.startService('background_push');
-
-    final clients = await ClientManager.getClients(store: store);
+  final clients = await ClientManager.getClients(store: store);
 
     // Do not send online presences when app is in background fetch mode.
     for (final client in clients) {
@@ -170,30 +157,3 @@ Future<void> startGui(List<Client> clients, SharedPreferences store) async {
   );
 }
 
-/// Watches the lifecycle changes to start the application when it
-/// is no longer detached.
-class AppStarter with WidgetsBindingObserver {
-  final List<Client> clients;
-  final SharedPreferences store;
-  bool guiStarted = false;
-
-  AppStarter(this.clients, this.store);
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (guiStarted) return;
-    if (state == AppLifecycleState.detached) return;
-
-    Logs().i(
-      '${AppSettings.applicationName.value} switches from the detached background-fetch mode to ${state.name} mode. Rendering GUI...',
-    );
-    // Switching to foreground mode needs to reenable send online sync presence.
-    for (final client in clients) {
-      client.backgroundSync = true;
-      client.syncPresence = PresenceType.online;
-    }
-    startGui(clients, store);
-    // We must make sure that the GUI is only started once.
-    guiStarted = true;
-  }
-}
