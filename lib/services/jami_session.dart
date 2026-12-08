@@ -174,6 +174,20 @@ class JamiSession extends ChangeNotifier {
     _notifyIfAlive();
   }
 
+  Future<JamiConversation> createGroup(List<String> memberUris) async {
+    final members = memberUris.map((uri) => uri.trim()).where((uri) => uri.isNotEmpty).toSet().toList();
+    if (members.isEmpty) {
+      throw ArgumentError('At least one group member is required');
+    }
+    final conversation = await JamiBridge.createGroup(
+      accountId: _requireAccount(),
+      memberUris: members,
+    );
+    await refreshConversations();
+    await loadMessages(conversation.uri);
+    return conversation;
+  }
+
   void _onIncomingMessage(JamiIncomingMessage event) {
     if (event.accountId != _activeAccountId) return;
     // Refresh the selected conversation's authoritative history. The event
