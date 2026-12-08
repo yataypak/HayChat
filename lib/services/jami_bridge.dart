@@ -1,0 +1,118 @@
+import 'package:flutter/services.dart';
+
+/// Flutter-facing API for the Jami daemon embedded in the HayChat Android host.
+/// The bridge never launches the standalone Jami application.
+class JamiBridge {
+  JamiBridge._();
+
+  static const MethodChannel _channel = MethodChannel('chat.haychat/jami');
+
+  static Future<JamiRuntimeStatus> runtimeStatus() async {
+    final value = await _channel.invokeMapMethod<String, dynamic>('runtime.status');
+    return JamiRuntimeStatus(
+      ready: value?['ready'] == true,
+      daemonRunning: value?['daemonRunning'] == true,
+    );
+  }
+
+  static Future<List<JamiAccount>> listAccounts() async {
+    final values = await _channel.invokeListMethod<dynamic>('accounts.list');
+    return (values ?? const <dynamic>[])
+        .whereType<Map<dynamic, dynamic>>()
+        .map(JamiAccount.fromMap)
+        .toList(growable: false);
+  }
+
+  static Future<List<JamiConversation>> listConversations({
+    required String accountId,
+  }) async {
+    final values = await _channel.invokeListMethod<dynamic>(
+      'conversations.list',
+      <String, Object?>{'accountId': accountId},
+    );
+    return (values ?? const <dynamic>[])
+        .whereType<Map<dynamic, dynamic>>()
+        .map(JamiConversation.fromMap)
+        .toList(growable: false);
+  }
+
+  static Future<void> sendMessage({
+    required String accountId,
+    required String conversationUri,
+    required String text,
+  }) async {
+    await _channel.invokeMethod<bool>(
+      'messages.send',
+      <String, Object?>{
+        'accountId': accountId,
+        'conversationUri': conversationUri,
+        'text': text,
+      },
+    );
+  }
+}
+
+class JamiRuntimeStatus {
+  const JamiRuntimeStatus({
+    required this.ready,
+    required this.daemonRunning,
+  });
+
+  final bool ready;
+  final bool daemonRunning;
+}
+
+class JamiAccount {
+  const JamiAccount({
+    required this.id,
+    required this.alias,
+    required this.username,
+    required this.isJami,
+    required this.isSip,
+    required this.enabled,
+  });
+
+  final String id;
+  final String alias;
+  final String username;
+  final bool isJami;
+  final bool isSip;
+  final bool enabled;
+
+  factory JamiAccount.fromMap(Map<dynamic, dynamic> map) => JamiAccount(
+        id: map['id'] as String? ?? '',
+        alias: map['alias'] as String? ?? '',
+        username: map['username'] as String? ?? '',
+        isJami: map['isJami'] == true,
+        isSip: map['isSip'] == true,
+        enabled: map['enabled'] == true,
+      );
+}
+
+class JamiConversation {
+  const JamiConversation({
+    required this.uri,
+    required this.accountId,
+    required this.isGroup,
+    required this.mode,
+    required this.lastMessage,
+    required this.lastMessageAt,
+  });
+
+  final String uri;
+  final String accountId;
+  final bool isGroup;
+  final String mode;
+  final String lastMessage;
+  final int lastMessageAt;
+
+  factory JamiConversation.fromMap(Map<dynamic, dynamic> map) =>
+      JamiConversation(
+        uri: map['uri'] as String? ?? '',
+        accountId: map['accountId'] as String? ?? '',
+        isGroup: map['isGroup'] == true,
+        mode: map['mode'] as String? ?? '',
+        lastMessage: map['lastMessage'] as String? ?? '',
+        lastMessageAt: (map['lastMessageAt'] as num?)?.toInt() ?? 0,
+      );
+}
