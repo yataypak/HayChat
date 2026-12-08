@@ -39,6 +39,36 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  test('openConversation requests a direct peer conversation', () async {
+    const channel = MethodChannel('chat.haychat/jami');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'conversations.open');
+      expect(call.arguments, {
+        'accountId': 'account-1',
+        'peerUri': 'jami:peer-123',
+      });
+      return {
+        'uri': 'jami:peer-123',
+        'accountId': 'account-1',
+        'isGroup': false,
+        'mode': 'DEFAULT',
+        'lastMessage': '',
+        'lastMessageAt': 0,
+      };
+    });
+
+    final conversation = await JamiBridge.openConversation(
+      accountId: 'account-1',
+      peerUri: 'jami:peer-123',
+    );
+
+    expect(conversation.uri, 'jami:peer-123');
+    expect(conversation.isGroup, isFalse);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
   group('Jami bridge models', () {
     test('parses account identity and capabilities', () {
       final account = JamiAccount.fromMap({
