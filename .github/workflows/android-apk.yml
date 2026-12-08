@@ -109,6 +109,22 @@ jobs:
           yes | sdkmanager --licenses >/dev/null
           sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
 
+      - name: Pin CMake for Jami native contrib sub-builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$sdk_root" ]]; then
+            echo "Android SDK path is not configured" >&2
+            exit 1
+          fi
+          cmake_bin="$sdk_root/cmake/3.22.1/bin"
+          test -x "$cmake_bin/cmake"
+          echo "$cmake_bin" >> "$GITHUB_PATH"
+          export PATH="$cmake_bin:$PATH"
+          cmake --version
+          test "$(cmake --version | head -n 1)" = "cmake version 3.22.1"
+
       - name: Set up Node for Jami collaborative editor assets
         uses: actions/setup-node@v4
         with:
