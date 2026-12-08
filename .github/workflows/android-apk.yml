@@ -34,6 +34,36 @@ jobs:
           git -C vendor/jami-client-android submodule update --init daemon
           test -f vendor/jami-client-android/daemon/CMakeLists.txt
 
+      - name: Patch GnuTLS CRAU annotation for Android Clang
+        shell: bash
+        run: |
+          set -euo pipefail
+          contrib="vendor/jami-client-android/daemon/contrib"
+          patch_file="$contrib/src/gnutls/0001-fix-crau-maybe-unused.patch"
+          cat > "$patch_file" <<'PATCH'
+          --- a/lib/crau/crau.h
+          +++ b/lib/crau/crau.h
+          @@ -261,6 +261,10 @@
+           #  endif /* CRAU_MAYBE_UNUSED */
+          +#  ifndef CRAU_MAYBE_UNUSED
+          +#   define CRAU_MAYBE_UNUSED
+          +#  endif
+           
+           void crau_push_context(struct crau_context_stack_st *stack CRAU_MAYBE_UNUSED,
+          PATCH
+          python3 - <<'PY'
+          from pathlib import Path
+          rules = Path("vendor/jami-client-android/daemon/contrib/src/gnutls/rules.mak")
+          source = rules.read_text()
+          marker = "\t$(UNPACK)\n"
+          apply = "\t$(APPLY) $(SRC)/gnutls/0001-fix-crau-maybe-unused.patch\n"
+          if apply not in source:
+              if marker not in source:
+                  raise SystemExit("GnuTLS unpack rule not found; refusing unsafe patch")
+              source = source.replace(marker, marker + apply, 1)
+              rules.write_text(source)
+          PY
+
       - name: Install Jami native build prerequisites
         run: |
           sudo apt-get update
