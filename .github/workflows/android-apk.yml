@@ -23,11 +23,12 @@ jobs:
       - name: Checkout source and pinned Jami Android source
         uses: actions/checkout@v4
         with:
-          submodules: true
+          submodules: false
 
       - name: Fetch the pinned Jami daemon source from its public mirror
         shell: bash
         run: |
+          git submodule update --init vendor/jami-client-android
           git -C vendor/jami-client-android config -f .gitmodules submodule.daemon.url https://github.com/savoirfairelinux/jami-daemon.git
           git -C vendor/jami-client-android submodule sync daemon
           git -C vendor/jami-client-android submodule update --init daemon
