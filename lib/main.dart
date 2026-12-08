@@ -8,8 +8,8 @@ import 'dart:isolate';
 import 'dart:ui';
 
 import 'package:collection/collection.dart';
+import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/utils/error_reporter.dart';
-import 'package:fluffychat/utils/notifications/background_push.dart';
 import 'package:fluffychat/utils/notifications/notification_background_handler.dart';
 import 'package:fluffychat/utils/platform_infos.dart';
 import 'package:flutter/foundation.dart';
