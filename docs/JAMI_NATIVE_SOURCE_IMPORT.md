@@ -6,38 +6,35 @@ The official Jami Android client is linked at `vendor/jami-client-android` as a 
 
 Upstream: https://github.com/savoirfairelinux/jami-client-android
 
-The Jami Android repository contains the native Android client, the `libjamiclient` module, and a daemon Git submodule. Clone HayChat with recursive submodules so both source layers are present:
+The Jami Android repository contains the native Android client, the `libjamiclient` module, and a daemon Git submodule. Clone HayChat with recursive submodules:
 
 ```bash
 git clone --recurse-submodules https://github.com/yataypak/HayChat.git
 ```
 
-## Why this is a separate native base
+## Native architecture
 
-HayChat's current Flutter app is FluffyChat/Matrix based. Jami is not a drop-in Dart dependency. Its Android client builds the Jami daemon through CMake/JNI and links the native `libjamiclient` module. The official Android app module is the verified reference implementation for this integration.
+HayChat's current app is a Flutter/FluffyChat client using Matrix. Jami is not a Dart dependency that can be enabled by adding a package. The official Android client initializes and owns the daemon/JNI runtime and supporting Android services for accounts, networking, calls, notifications, and lifecycle.
 
-The Jami Android project currently declares:
-- Android minSdk 26
-- compileSdk 37
-- Android NDK 30.0.16248370
-- CMake 4.1.2
-- Java/Kotlin 17
+The upstream Android project declares Android minSdk 26, compileSdk 37, NDK 30.0.16248370, CMake 4.1.2, and Java/Kotlin 17 at the pinned revision. Verify these values against the pinned source whenever upgrading it.
 
-Its root README also requires recursive submodules and native build tools. See the upstream README and `jami-android/app/build.gradle.kts`.
+## Migration and rollback rules
 
-## Migration rules
+1. Keep the existing Flutter/Matrix app as the temporary working baseline while Jami is integrated and tested. Matrix is a rollback/compatibility path, not the intended final transport.
+2. Do not route Matrix SDK calls through a fake Jami bridge or return hard-coded runtime status. The bridge must invoke the real daemon and surface its actual state and errors.
+3. Use the upstream Jami Android app as the reference for daemon startup, Android services, permissions, and lifecycle. Do not assume `libjamiclient` is a self-contained Flutter plugin.
+4. Port only the required native runtime/services into the HayChat Android host, or document and validate a different host strategy before implementation.
+5. Preserve upstream copyright and GPL-3.0-or-later notices. Review combined distribution obligations alongside the AGPL-3.0-or-later Flutter-derived code.
+6. Never commit account secrets, private keys, account archives, or family data.
+7. Do not call the standalone Jami baseline APK a HayChat build or a completed integration.
 
-1. Keep the existing Flutter/Matrix app intact while the native Jami baseline is evaluated. Do not remove Matrix code before replacement behavior is implemented and tested.
-2. Treat the upstream Jami Android app as the native communication-engine and Android lifecycle reference. HayChat branding and the family-first product UI are applied in a controlled fork/migration, not by pretending the Flutter Matrix SDK now talks Jami.
-3. Preserve upstream copyright and GPL-3.0-or-later notices. Complete a license compatibility and distribution review before publishing combined binaries or source.
-4. Do not add a hosted JAMS account service, Matrix fallback, or HayChat-operated server.
-5. Do not describe this source import as a working HayChat P2P app or a completed APK. No build or device test is implied by adding this submodule.
+## Integration gates
 
-## Next implementation gates
-
-- Build the pinned upstream Jami Android app in CI with recursive submodules.
-- Confirm debug APK output and ARM64 runtime startup.
-- Rebrand the native launcher, splash, package ID, and core screens to HayChat.
-- Implement family invitation/approval and the HayChat channel permission model over verified Jami APIs.
-- Test 3–10 real Android devices, offline/reconnect behavior, group history, file transfer, and Android TV/Mi Box navigation.
-- Only then migrate or retire the Flutter/Matrix client.
+- Build the pinned upstream Jami Android source in CI with recursive submodules.
+- Confirm native ARM64 compilation and daemon startup.
+- Implement real daemon lifecycle ownership: start, stop, process restart, foreground/background, and recoverable error reporting.
+- Add a versioned Flutter/native API for runtime status and real operations.
+- Build a HayChat-branded APK that starts the Jami runtime from the HayChat app.
+- Test account creation/import, contact pairing, encrypted direct messaging, groups, attachments, reconnect, and backup on physical Android devices.
+- Test Android TV/Mi Box focus and remote-control behavior independently.
+- Only retire Matrix after the complete Jami acceptance suite passes and a rollback/recovery path is verified.
