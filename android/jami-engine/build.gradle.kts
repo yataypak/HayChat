@@ -63,7 +63,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("../../vendor/jami-client-android/daemon/CMakeLists.txt")
-            version = "4.1.2"
+            version = "3.22.1"
         }
     }
 }
