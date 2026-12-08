@@ -96,6 +96,9 @@ class MainActivity : FlutterFragmentActivity() {
                                 val username = call.argument<String>("username")?.trim().orEmpty()
                                 val password = call.argument<String>("password").orEmpty()
                                 require(alias.isNotBlank()) { "Display name is required" }
+                                require(username.isBlank() || password.isNotBlank()) {
+                                    "A password is required when registering a Jami username"
+                                }
 
                                 val accountDetails = app.mAccountService
                                     .getAccountTemplate(net.jami.model.AccountConfig.ACCOUNT_TYPE_JAMI)
