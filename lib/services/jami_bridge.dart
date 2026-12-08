@@ -6,6 +6,15 @@ class JamiBridge {
   JamiBridge._();
 
   static const MethodChannel _channel = MethodChannel('chat.haychat/jami');
+  static const EventChannel _events = EventChannel('chat.haychat/jami/events');
+
+  /// Live stream of incoming direct and group messages from the embedded daemon.
+  static Stream<JamiIncomingMessage> get incomingMessages =>
+      _events.receiveBroadcastStream().where((event) => event is Map).map(
+            (event) => JamiIncomingMessage.fromMap(
+              Map<dynamic, dynamic>.from(event as Map),
+            ),
+          );
 
   static Future<JamiRuntimeStatus> runtimeStatus() async {
     final value = await _channel.invokeMapMethod<String, dynamic>('runtime.status');
@@ -143,6 +152,40 @@ class JamiBridge {
       <String, Object?>{'accountId': accountId, 'uri': uri},
     );
   }
+}
+
+class JamiIncomingMessage {
+  const JamiIncomingMessage({
+    required this.accountId,
+    required this.conversationUri,
+    required this.id,
+    required this.author,
+    required this.text,
+    required this.timestamp,
+    required this.incoming,
+    required this.isGroup,
+  });
+
+  final String accountId;
+  final String conversationUri;
+  final String id;
+  final String author;
+  final String text;
+  final int timestamp;
+  final bool incoming;
+  final bool isGroup;
+
+  factory JamiIncomingMessage.fromMap(Map<dynamic, dynamic> map) =>
+      JamiIncomingMessage(
+        accountId: map['accountId'] as String? ?? '',
+        conversationUri: map['conversationUri'] as String? ?? '',
+        id: map['id'] as String? ?? '',
+        author: map['author'] as String? ?? '',
+        text: map['text'] as String? ?? '',
+        timestamp: (map['timestamp'] as num?)?.toInt() ?? 0,
+        incoming: map['incoming'] == true,
+        isGroup: map['group'] == true,
+      );
 }
 
 class JamiRuntimeStatus {
