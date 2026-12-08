@@ -185,7 +185,7 @@ void main() {
           });
           return true;
         default:
-          fail('Unexpected Jami method: ${call.method});
+          fail('Unexpected Jami method: ${call.method}');
       }
     });
 
@@ -252,7 +252,7 @@ void main() {
           });
           return true;
         default:
-          fail('Unexpected Jami method: ' + call.method);
+          fail('Unexpected Jami method: ${call.method}');
       }
     });
 
