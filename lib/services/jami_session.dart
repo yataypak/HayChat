@@ -68,7 +68,8 @@ class JamiSession extends ChangeNotifier {
       _runtime = runtime;
       _accounts = accounts;
       if (!_accounts.any((a) => a.id == _activeAccountId && a.enabled)) {
-        _activeAccountId = _accounts.where((a) => a.enabled).firstOrNull?.id;
+        final enabledAccounts = _accounts.where((a) => a.enabled).toList();
+        _activeAccountId = enabledAccounts.isEmpty ? null : enabledAccounts.first.id;
       }
       await _refreshAccountData(generation);
     } catch (error) {
