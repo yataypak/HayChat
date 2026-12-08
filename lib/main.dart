@@ -70,8 +70,6 @@ void main(List<String> args) => runZonedGuarded(() async {
 
   final clients = await ClientManager.getClients(store: store);
 
-  final clients = await ClientManager.getClients(store: store);
-
   // Started in foreground mode.
   Logs().i(
     '${AppSettings.applicationName.value} started in foreground mode. Rendering GUI...',
