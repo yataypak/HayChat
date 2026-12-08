@@ -8,7 +8,9 @@ import io.flutter.embedding.android.FlutterFragment
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import io.reactivex.rxjava3.disposables.CompositeDisposable
 import net.jami.model.Uri as JamiUri
 
 class MainActivity : FlutterFragmentActivity() {
@@ -26,6 +28,54 @@ class MainActivity : FlutterFragmentActivity() {
         provideEngine(applicationContext)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "chat.haychat/jami/events")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                private var subscriptions: CompositeDisposable? = null
+
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    val app = JamiApplication.instance ?: return
+                    val bag = CompositeDisposable()
+                    subscriptions = bag
+
+                    bag.add(app.mAccountService.incomingMessages.subscribe({ (account, message) ->
+                        val payload = mapOf(
+                            "accountId" to account.accountId,
+                            "conversationUri" to (message.conversation?.participant ?: ""),
+                            "id" to (message.messageId ?: message.daemonId?.toString().orEmpty()),
+                            "author" to (message.author ?: ""),
+                            "text" to (message.body ?: ""),
+                            "timestamp" to message.timestamp,
+                            "incoming" to message.isIncoming,
+                            "group" to false
+                        )
+                        runOnUiThread { events.success(payload) }
+                    }, { error ->
+                        runOnUiThread { events.error("JAMI_INCOMING_MESSAGE", error.message, null) }
+                    }))
+
+                    bag.add(app.mAccountService.incomingSwarmMessages.subscribe({ message ->
+                        val payload = mapOf(
+                            "accountId" to (message.account ?: ""),
+                            "conversationUri" to (message.conversation?.participant ?: ""),
+                            "id" to (message.messageId ?: message.daemonId?.toString().orEmpty()),
+                            "author" to (message.author ?: ""),
+                            "text" to (message.body ?: ""),
+                            "timestamp" to message.timestamp,
+                            "incoming" to message.isIncoming,
+                            "group" to true
+                        )
+                        runOnUiThread { events.success(payload) }
+                    }, { error ->
+                        runOnUiThread { events.error("JAMI_INCOMING_GROUP_MESSAGE", error.message, null) }
+                    }))
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    subscriptions?.dispose()
+                    subscriptions = null
+                }
+            })
+
         // Flutter calls the Jami runtime embedded in this same HayChat process.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "chat.haychat/jami")
             .setMethodCallHandler { call, result ->
