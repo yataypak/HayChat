@@ -3,7 +3,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A short, full-screen brand reveal shown once whenever the app process starts.
 class HayChatStartupSplash extends StatefulWidget {
