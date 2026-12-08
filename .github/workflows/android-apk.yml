@@ -51,7 +51,7 @@ jobs:
           -# if __has_c_attribute (__maybe_unused__)
           -# define CRAU_MAYBE_UNUSED [[__maybe_unused__]]
           -# endif
-          +# if defined(__has_c_attribute) && \\
+          +# if defined(__has_c_attribute) && \
           + __has_c_attribute (__maybe_unused__)
           +# define CRAU_MAYBE_UNUSED [[__maybe_unused__]]
            # elif defined(__GNUC__)
