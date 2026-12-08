@@ -2,7 +2,7 @@ name: HayChat Universal Android APK
 
 on:
   push:
-    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26]
+    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26, feat/embed-jami-runtime]
   pull_request:
     branches: [main]
   workflow_dispatch:
