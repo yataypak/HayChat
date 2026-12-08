@@ -1,28 +1,32 @@
 package chat.fluffy.fluffychat
 
+import android.content.Context
+import android.os.Bundle
+import chat.fluffy.fluffychat.HayChatApplication
+import cx.ring.application.JamiApplication
 import io.flutter.embedding.android.FlutterFragment
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
 
-import android.content.Context
-
 class MainActivity : FlutterFragmentActivity() {
-
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
     }
 
-
-    override fun provideFlutterEngine(context: Context): FlutterEngine? {
-        return provideEngine(getApplicationContext())
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Start the embedded Jami daemon inside the HayChat process.
+        JamiApplication.instance?.startDaemon(this)
     }
+
+    override fun provideFlutterEngine(context: Context): FlutterEngine? =
+        provideEngine(applicationContext)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        // do nothing, because the engine was been configured in provideEngine
+        // Engine configured by provideEngine.
     }
 
-    // Prevent Flutter engine gets destroyed on back button close.
     override fun createFlutterFragment(): FlutterFragment =
         super.createFlutterFragment().apply {
             arguments?.putBoolean("destroy_engine_with_fragment", false)
@@ -36,16 +40,12 @@ class MainActivity : FlutterFragmentActivity() {
             return eng
         }
 
-        // Make push services run in the same engine.
-        // https://codeberg.org/UnifiedPush/flutter-connector/src/branch/main/unifiedpush_android/android/src/main/kotlin/org/unifiedpush/flutter/connector/UnifiedPushService.kt#L17-L32
         fun provideRunningEngine(context: Context): FlutterEngine {
             var eng = engine
             if (eng == null) {
                 eng = provideEngine(context)
-                eng.getLocalizationPlugin().sendLocalesToFlutter(
-                    context.getResources().getConfiguration())
-                eng.getDartExecutor().executeDartEntrypoint(
-                    DartEntrypoint.createDefault())
+                eng.getLocalizationPlugin().sendLocalesToFlutter(context.resources.configuration)
+                eng.dartExecutor.executeDartEntrypoint(DartEntrypoint.createDefault())
             }
             return eng
         }
