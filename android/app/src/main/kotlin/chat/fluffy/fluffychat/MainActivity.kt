@@ -8,6 +8,8 @@ import io.flutter.embedding.android.FlutterFragment
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor.DartEntrypoint
+import io.flutter.plugin.common.MethodChannel
+import net.jami.model.Uri as JamiUri
 
 class MainActivity : FlutterFragmentActivity() {
     override fun attachBaseContext(base: Context) {
@@ -24,7 +26,72 @@ class MainActivity : FlutterFragmentActivity() {
         provideEngine(applicationContext)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        // Engine configured by provideEngine.
+        // Flutter calls the Jami runtime embedded in this same HayChat process.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "chat.haychat/jami")
+            .setMethodCallHandler { call, result ->
+                val app = JamiApplication.instance
+                if (app == null) {
+                    result.error("JAMI_NOT_READY", "Jami application is not initialized", null)
+                    return@setMethodCallHandler
+                }
+                Thread {
+                    try {
+                        val value: Any? = when (call.method) {
+                            "runtime.status" -> mapOf(
+                                "ready" to app.isRuntimeReady,
+                                "daemonRunning" to app.isDaemonRunning
+                            )
+                            "accounts.list" -> app.mAccountService.observableAccountList
+                                .firstOrError().blockingGet().map { account ->
+                                    mapOf(
+                                        "id" to account.accountId,
+                                        "alias" to (account.alias ?: ""),
+                                        "username" to (account.username ?: ""),
+                                        "isJami" to account.isJami,
+                                        "isSip" to account.isSip,
+                                        "enabled" to account.isEnabled
+                                    )
+                                }
+                            "conversations.list" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val account = app.mAccountService.getAccount(accountId)
+                                    ?: throw IllegalArgumentException("Jami account not found")
+                                account.getConversations().map { conversation ->
+                                    mapOf(
+                                        "uri" to conversation.uri.uri,
+                                        "accountId" to conversation.accountId,
+                                        "isGroup" to conversation.isSwarm,
+                                        "mode" to conversation.mode.blockingFirst().name,
+                                        "lastMessage" to (conversation.lastEvent?.body ?: ""),
+                                        "lastMessageAt" to (conversation.lastEvent?.timestamp ?: 0L)
+                                    )
+                                }
+                            }
+                            "messages.send" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val conversationUri = call.argument<String>("conversationUri")
+                                    ?: throw IllegalArgumentException("conversationUri is required")
+                                val message = call.argument<String>("text")
+                                    ?: throw IllegalArgumentException("text is required")
+                                require(message.isNotBlank()) { "Message cannot be empty" }
+                                val uri = JamiUri.fromString(conversationUri)
+                                val conversation = app.mConversationFacade.getConversation(accountId, uri)
+                                    ?: throw IllegalArgumentException("Conversation not found")
+                                app.mConversationFacade.sendTextMessage(conversation, uri, message).blockingAwait()
+                                true
+                            }
+                            else -> throw NotImplementedError("Unknown Jami method: " + call.method)
+                        }
+                        runOnUiThread { result.success(value) }
+                    } catch (error: Throwable) {
+                        runOnUiThread {
+                            result.error("JAMI_OPERATION_FAILED", error.message ?: error.javaClass.simpleName, null)
+                        }
+                    }
+                }.start()
+            }
     }
 
     override fun createFlutterFragment(): FlutterFragment =
