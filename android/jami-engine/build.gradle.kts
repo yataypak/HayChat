@@ -55,7 +55,7 @@ android {
                 jamiRoot.resolve("app/src/main/res"),
                 jamiRoot.resolve("app/src/noPush/res")
             )
-            assets.srcDirs(jamiRoot.resolve("app/src/main/assets"), rootProject.projectDir.resolve("../build/generated/jami-collabeditor").get().asFile)
+            assets.srcDirs(jamiRoot.resolve("app/src/main/assets"), rootProject.projectDir.resolve("../build/generated/jami-collabeditor"))
             jniLibs.srcDirs(jamiRoot.resolve("app/src/main/jniLibs"))
         }
     }
