@@ -37,22 +37,6 @@ class MainActivity : FlutterFragmentActivity() {
                     val bag = CompositeDisposable()
                     subscriptions = bag
 
-                    bag.add(app.mAccountService.incomingMessages.subscribe({ (account, message) ->
-                        val payload = mapOf(
-                            "accountId" to account.accountId,
-                            "conversationUri" to (message.conversation?.participant ?: ""),
-                            "id" to (message.messageId ?: message.daemonId?.toString().orEmpty()),
-                            "author" to (message.author ?: ""),
-                            "text" to (message.body ?: ""),
-                            "timestamp" to message.timestamp,
-                            "incoming" to message.isIncoming,
-                            "group" to false
-                        )
-                        runOnUiThread { events.success(payload) }
-                    }, { error ->
-                        runOnUiThread { events.error("JAMI_INCOMING_MESSAGE", error.message, null) }
-                    }))
-
                     bag.add(app.mAccountService.incomingSwarmMessages.subscribe({ message ->
                         val payload = mapOf(
                             "accountId" to (message.account ?: ""),
@@ -62,7 +46,14 @@ class MainActivity : FlutterFragmentActivity() {
                             "text" to (message.body ?: ""),
                             "timestamp" to message.timestamp,
                             "incoming" to message.isIncoming,
-                            "group" to true
+                            "group" to runCatching {
+                                val account = app.mAccountService.getAccount(message.account ?: "")
+                                val participant = message.conversation?.participant.orEmpty()
+                                val conversation = account?.getConversations()?.firstOrNull {
+                                    it.uri.rawRingId == participant || it.uri.uri == participant
+                                }
+                                conversation?.mode?.blockingFirst()?.name != "OneToOne"
+                            }.getOrDefault(false)
                         )
                         runOnUiThread { events.success(payload) }
                     }, { error ->
