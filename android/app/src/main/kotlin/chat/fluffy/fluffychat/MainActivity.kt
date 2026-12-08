@@ -41,6 +41,48 @@ class MainActivity : FlutterFragmentActivity() {
                                 "ready" to app.isRuntimeReady,
                                 "daemonRunning" to app.daemon.isStarted
                             )
+                            "accounts.create" -> {
+                                val alias = call.argument<String>("alias")?.trim().orEmpty()
+                                val username = call.argument<String>("username")?.trim().orEmpty()
+                                val password = call.argument<String>("password").orEmpty()
+                                require(alias.isNotBlank()) { "Display name is required" }
+
+                                val accountDetails = app.mAccountService
+                                    .getAccountTemplate(net.jami.model.AccountConfig.ACCOUNT_TYPE_JAMI)
+                                    .map { details ->
+                                        details[net.jami.model.ConfigKey.ACCOUNT_ALIAS.key] = alias
+                                        if (username.isNotBlank()) {
+                                            details[net.jami.model.ConfigKey.ACCOUNT_REGISTERED_NAME.key] = username
+                                        }
+                                        if (password.isNotEmpty()) {
+                                            details[net.jami.model.ConfigKey.ARCHIVE_PASSWORD.key] = password
+                                        }
+                                        details
+                                    }
+                                    .blockingGet()
+
+                                val account = app.mAccountService.addAccount(accountDetails)
+                                    .filter { it.registrationState != net.jami.model.AccountConfig.RegistrationState.INITIALIZING }
+                                    .firstOrError()
+                                    .blockingGet()
+
+                                if (username.isNotBlank()) {
+                                    app.mAccountService.registerName(
+                                        account,
+                                        username,
+                                        net.jami.services.AccountService.ACCOUNT_SCHEME_PASSWORD,
+                                        password
+                                    )
+                                }
+                                mapOf(
+                                    "id" to account.accountId,
+                                    "alias" to (account.alias ?: alias),
+                                    "username" to (account.username ?: username),
+                                    "isJami" to account.isJami,
+                                    "isSip" to account.isSip,
+                                    "enabled" to account.isEnabled
+                                )
+                            }
                             "accounts.list" -> app.mAccountService.observableAccountList
                                 .firstOrError().blockingGet().map { account ->
                                     mapOf(
