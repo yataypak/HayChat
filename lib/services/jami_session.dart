@@ -198,6 +198,26 @@ class JamiSession extends ChangeNotifier {
     return conversation;
   }
 
+  Future<void> addChannelMembers({
+    required String conversationUri,
+    required List<String> memberUris,
+  }) async {
+    final members = memberUris
+        .map((uri) => uri.trim())
+        .where((uri) => uri.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (members.isEmpty) {
+      throw ArgumentError('At least one channel member is required');
+    }
+    await JamiBridge.addGroupMembers(
+      accountId: _requireAccount(),
+      conversationUri: conversationUri,
+      memberUris: members,
+    );
+    await refreshConversations();
+  }
+
   void _onIncomingMessage(JamiIncomingMessage event) {
     if (event.accountId != _activeAccountId) return;
     // Refresh the selected conversation's authoritative history. The event
