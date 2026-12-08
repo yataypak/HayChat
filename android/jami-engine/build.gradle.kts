@@ -8,7 +8,7 @@ plugins {
     id("com.google.protobuf")
 }
 
-val jamiRoot = rootProject.projectDir.resolve("../../vendor/jami-client-android/jami-android")
+val jamiRoot = rootProject.projectDir.resolve("../vendor/jami-client-android/jami-android")
 
 android {
     namespace = "cx.ring"
@@ -56,7 +56,7 @@ android {
                 jamiRoot.resolve("app/src/main/res"),
                 jamiRoot.resolve("app/src/noPush/res")
             )
-            assets.srcDirs(jamiRoot.resolve("app/src/main/assets"))
+            assets.srcDirs(jamiRoot.resolve("app/src/main/assets"), rootProject.layout.buildDirectory.dir("generated/jami-collabeditor"))
             jniLibs.srcDirs(jamiRoot.resolve("app/src/main/jniLibs"))
         }
     }
