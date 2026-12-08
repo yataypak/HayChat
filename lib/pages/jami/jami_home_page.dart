@@ -236,6 +236,58 @@ class _JamiHomePageState extends State<JamiHomePage> {
     });
   }
 
+  Future<void> _editChannelProfile(JamiConversation conversation) async {
+    final channelName = TextEditingController(text: conversation.title);
+    final description = TextEditingController(text: conversation.description);
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Kanal bilgilerini düzenle'),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: channelName,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Kanal adı'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: description,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'Açıklama'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, {
+              'title': channelName.text.trim(),
+              'description': description.text.trim(),
+            }),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+    channelName.dispose();
+    description.dispose();
+    if (values == null || values['title']!.isEmpty) return;
+    await _perform(() => _session.updateChannelProfile(
+          conversationUri: conversation.uri,
+          title: values['title']!,
+          description: values['description'] ?? '',
+        ));
+  }
+
   Future<void> _addChannelMembers(JamiConversation conversation) async {
     final members = TextEditingController();
     final value = await showDialog<String>(
@@ -358,6 +410,12 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   tooltip: 'Kanal oluştur',
                   onPressed: _busy ? null : _createGroup,
                   icon: const Icon(Icons.group_add),
+                ),
+              if (selected?.isGroup == true)
+                IconButton(
+                  tooltip: 'Kanal bilgilerini düzenle',
+                  onPressed: _busy ? null : () => _editChannelProfile(selected!),
+                  icon: const Icon(Icons.edit_outlined),
                 ),
               if (selected?.isGroup == true)
                 IconButton(
