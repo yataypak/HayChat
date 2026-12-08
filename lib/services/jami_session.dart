@@ -251,13 +251,13 @@ class JamiSession extends ChangeNotifier {
   }
 
   void _requireChannel(String conversationUri) {
-    final channel = _conversations.where(
+    final exists = _conversations.any(
       (conversation) =>
           conversation.uri == conversationUri &&
           conversation.accountId == _activeAccountId &&
           conversation.isGroup,
-    ).firstOrNull;
-    if (channel == null) {
+    );
+    if (!exists) {
       throw ArgumentError.value(
         conversationUri,
         'conversationUri',
