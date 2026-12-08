@@ -69,7 +69,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":jami-core"))
+    api(project(":jami-core"))
+    api("io.reactivex.rxjava3:rxjava:3.1.12")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
