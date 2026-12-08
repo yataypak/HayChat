@@ -135,6 +135,23 @@ class JamiBridge {
     return JamiConversation.fromMap(value);
   }
 
+  static Future<void> updateGroupProfile({
+    required String accountId,
+    required String conversationUri,
+    required String title,
+    required String description,
+  }) async {
+    await _channel.invokeMethod<bool>(
+      'groups.updateProfile',
+      <String, Object?>{
+        'accountId': accountId,
+        'conversationUri': conversationUri,
+        'title': title,
+        'description': description,
+      },
+    );
+  }
+
   static Future<void> addGroupMembers({
     required String accountId,
     required String conversationUri,
