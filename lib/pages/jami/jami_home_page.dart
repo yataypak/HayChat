@@ -629,8 +629,12 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final message = messages[index];
+                    final isIncoming = message.incoming;
+                    final time = _messageTime(message.timestamp);
+                    final author = message.author.trim();
+                    final colors = Theme.of(context).colorScheme;
                     return Align(
-                      alignment: message.incoming
+                      alignment: isIncoming
                           ? Alignment.centerLeft
                           : Alignment.centerRight,
                       child: Container(
@@ -641,12 +645,47 @@ class _JamiHomePageState extends State<JamiHomePage> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: message.incoming
-                              ? Theme.of(context).colorScheme.surfaceContainerHighest
-                              : Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(16),
+                          color: isIncoming
+                              ? colors.surfaceContainerHighest
+                              : colors.primaryContainer,
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(isIncoming ? 4 : 16),
+                            bottomRight: Radius.circular(isIncoming ? 16 : 4),
+                          ),
                         ),
-                        child: Text(message.text),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isIncoming && author.isNotEmpty) ...[
+                              Text(
+                                author,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                            ],
+                            SelectableText(message.text),
+                            if (time.isNotEmpty) ...[
+                              const SizedBox(height: 5),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  time,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -691,6 +730,17 @@ class _JamiHomePageState extends State<JamiHomePage> {
         ),
       ],
     );
+  }
+
+  String _messageTime(int timestamp) {
+    if (timestamp <= 0) return '';
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      timestamp * 1000,
+      isUtc: true,
+    ).toLocal();
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
   }
 
   String _conversationTitle(JamiConversation conversation) {
