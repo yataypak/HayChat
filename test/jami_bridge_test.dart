@@ -69,6 +69,36 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  test('parses live incoming direct and group message events', () {
+    final direct = JamiIncomingMessage.fromMap({
+      'accountId': 'account-1',
+      'conversationUri': 'jami:peer-123',
+      'id': 'message-10',
+      'author': 'peer-123',
+      'text': 'Merhaba HayChat',
+      'timestamp': 1730000003,
+      'incoming': true,
+      'group': false,
+    });
+    final group = JamiIncomingMessage.fromMap({
+      'accountId': 'account-1',
+      'conversationUri': 'swarm:group-123',
+      'id': 'message-11',
+      'author': 'peer-456',
+      'text': 'Grup mesajı',
+      'timestamp': 1730000004,
+      'incoming': true,
+      'group': true,
+    });
+
+    expect(direct.conversationUri, 'jami:peer-123');
+    expect(direct.isGroup, isFalse);
+    expect(direct.text, 'Merhaba HayChat');
+    expect(group.conversationUri, 'swarm:group-123');
+    expect(group.isGroup, isTrue);
+    expect(group.text, 'Grup mesajı');
+  });
+
   group('Jami bridge models', () {
     test('parses account identity and capabilities', () {
       final account = JamiAccount.fromMap({
