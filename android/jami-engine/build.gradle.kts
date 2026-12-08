@@ -120,14 +120,6 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.1.0")
 }
 
-sourceSets {
-    main {
-        proto {
-            srcDir(jamiRoot.resolve("app/src/main/proto"))
-        }
-    }
-}
-
 protobuf {
     protoc { artifact = "com.google.protobuf:protoc:4.33.2" }
     generateProtoTasks {
