@@ -82,6 +82,57 @@ class MainActivity : FlutterFragmentActivity() {
                                 app.mConversationFacade.sendTextMessage(conversation, uri, message).blockingAwait()
                                 true
                             }
+                            "messages.list" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val conversationUri = call.argument<String>("conversationUri")
+                                    ?: throw IllegalArgumentException("conversationUri is required")
+                                val uri = JamiUri.fromString(conversationUri)
+                                val conversation = app.mConversationFacade.getConversation(accountId, uri)
+                                    ?: throw IllegalArgumentException("Conversation not found")
+                                app.mConversationFacade.loadConversationHistory(conversation).blockingGet()
+                                conversation.readMessages().map { message ->
+                                    mapOf(
+                                        "id" to (message.messageId ?: message.daemonId?.toString().orEmpty()),
+                                        "author" to (message.author ?: ""),
+                                        "text" to (message.body ?: ""),
+                                        "timestamp" to message.timestamp,
+                                        "incoming" to message.isIncoming
+                                    )
+                                }
+                            }
+                            "groups.create" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val members = call.argument<List<String>>("members") ?: emptyList()
+                                require(members.isNotEmpty()) { "At least one member is required" }
+                                val conversation = app.mAccountService.startConversation(accountId, members).blockingGet()
+                                mapOf(
+                                    "uri" to conversation.uri.uri,
+                                    "accountId" to conversation.accountId,
+                                    "isGroup" to true
+                                )
+                            }
+                            "groups.addMembers" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val conversationUri = call.argument<String>("conversationUri")
+                                    ?: throw IllegalArgumentException("conversationUri is required")
+                                val members = call.argument<List<String>>("members") ?: emptyList()
+                                require(members.isNotEmpty()) { "At least one member is required" }
+                                val conversationId = JamiUri.fromString(conversationUri).rawRingId
+                                val uris = members.map { JamiUri.fromString(it) }
+                                app.mAccountService.addConversationMembers(accountId, conversationId, uris).blockingAwait()
+                                true
+                            }
+                            "contacts.add" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val contactUri = call.argument<String>("uri")
+                                    ?: throw IllegalArgumentException("uri is required")
+                                app.mAccountService.addContact(accountId, contactUri)
+                                true
+                            }
                             else -> throw NotImplementedError("Unknown Jami method: " + call.method)
                         }
                         runOnUiThread { result.success(value) }
