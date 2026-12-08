@@ -198,6 +198,25 @@ class JamiSession extends ChangeNotifier {
     return conversation;
   }
 
+  Future<void> updateChannelProfile({
+    required String conversationUri,
+    required String title,
+    String description = '',
+  }) async {
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) {
+      throw ArgumentError('Channel name is required');
+    }
+    final accountId = _requireAccount();
+    await JamiBridge.updateGroupProfile(
+      accountId: accountId,
+      conversationUri: conversationUri,
+      title: cleanTitle,
+      description: description.trim(),
+    );
+    await refreshConversations();
+  }
+
   Future<void> addChannelMembers({
     required String conversationUri,
     required List<String> memberUris,
