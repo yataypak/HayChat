@@ -23,6 +23,7 @@ class JamiSession extends ChangeNotifier {
   Object? _lastError;
   bool _disposed = false;
   int _refreshGeneration = 0;
+  int _messageLoadGeneration = 0;
 
   JamiRuntimeStatus? get runtime => _runtime;
   List<JamiAccount> get accounts => List.unmodifiable(_accounts);
@@ -110,6 +111,7 @@ class JamiSession extends ChangeNotifier {
     _activeAccountId = accountId;
     _activeConversationUri = null;
     _messages.clear();
+    _messageLoadGeneration++;
     final generation = ++_refreshGeneration;
     _loading = true;
     _notifyIfAlive();
@@ -146,10 +148,19 @@ class JamiSession extends ChangeNotifier {
 
   Future<void> loadMessages(String conversationUri) async {
     final accountId = _requireAccount();
+    final generation = ++_messageLoadGeneration;
     final messages = await JamiBridge.listMessages(
       accountId: accountId,
       conversationUri: conversationUri,
     );
+    // Account switches and newer conversation selections invalidate this
+    // response. Without this guard, a slow request can restore messages from
+    // the previous account or reopen a conversation the user already left.
+    if (_disposed ||
+        generation != _messageLoadGeneration ||
+        accountId != _activeAccountId) {
+      return;
+    }
     _messages[conversationUri] = messages;
     _activeConversationUri = conversationUri;
     _notifyIfAlive();
@@ -282,6 +293,7 @@ class JamiSession extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _refreshGeneration++;
+    _messageLoadGeneration++;
     _incomingSubscription?.cancel();
     super.dispose();
   }
