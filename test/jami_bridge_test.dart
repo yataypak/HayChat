@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import 'package:fluffychat/services/jami_bridge.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('Jami bridge models', () {
+    test('parses account identity and capabilities', () {
+      final account = JamiAccount.fromMap({
+        'id': 'account-1',
+        'alias': 'HayChat User',
+        'username': 'jami-user',
+        'isJami': true,
+        'isSip': false,
+        'enabled': true,
+      });
+
+      expect(account.id, 'account-1');
+      expect(account.alias, 'HayChat User');
+      expect(account.username, 'jami-user');
+      expect(account.isJami, isTrue);
+      expect(account.isSip, isFalse);
+      expect(account.enabled, isTrue);
+    });
+
+    test('parses direct and group conversation metadata', () {
+      final conversation = JamiConversation.fromMap({
+        'uri': 'jami:peer-id',
+        'accountId': 'account-1',
+        'isGroup': true,
+        'mode': 'SWARM',
+        'lastMessage': 'Merhaba',
+        'lastMessageAt': 1730000000,
+      });
+
+      expect(conversation.uri, 'jami:peer-id');
+      expect(conversation.accountId, 'account-1');
+      expect(conversation.isGroup, isTrue);
+      expect(conversation.mode, 'SWARM');
+      expect(conversation.lastMessage, 'Merhaba');
+      expect(conversation.lastMessageAt, 1730000000);
+    });
+
+    test('parses incoming and outgoing message records', () {
+      final incoming = JamiMessage.fromMap({
+        'id': 'message-1',
+        'author': 'peer-id',
+        'text': 'Selam',
+        'timestamp': 1730000001,
+        'incoming': true,
+      });
+      final outgoing = JamiMessage.fromMap({
+        'id': 'message-2',
+        'author': 'self',
+        'text': 'Merhaba',
+        'timestamp': 1730000002,
+        'incoming': false,
+      });
+
+      expect(incoming.incoming, isTrue);
+      expect(incoming.text, 'Selam');
+      expect(outgoing.incoming, isFalse);
+      expect(outgoing.text, 'Merhaba');
+    });
+
+    test('uses safe defaults for optional native fields', () {
+      final account = JamiAccount.fromMap(const {});
+      final conversation = JamiConversation.fromMap(const {});
+      final message = JamiMessage.fromMap(const {});
+
+      expect(account.id, isEmpty);
+      expect(account.enabled, isFalse);
+      expect(conversation.uri, isEmpty);
+      expect(conversation.lastMessageAt, 0);
+      expect(message.id, isEmpty);
+      expect(message.timestamp, 0);
+      expect(message.incoming, isFalse);
+    });
+  });
+}
