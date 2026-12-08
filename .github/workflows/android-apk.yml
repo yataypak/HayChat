@@ -2,7 +2,7 @@ name: HayChat Universal Android APK
 
 on:
   push:
-    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26]
+    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26, feat/embed-jami-runtime]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -18,16 +18,49 @@ jobs:
   build-android:
     name: Build one universal HayChat APK
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
-      - name: Checkout source
+      - name: Checkout source and pinned Jami Android source
         uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Fetch the pinned Jami daemon source from its public mirror
+        shell: bash
+        run: |
+          git submodule update --init vendor/jami-client-android
+          git -C vendor/jami-client-android config -f .gitmodules submodule.daemon.url https://github.com/savoirfairelinux/jami-daemon.git
+          git -C vendor/jami-client-android submodule sync daemon
+          git -C vendor/jami-client-android submodule update --init daemon
+          test -f vendor/jami-client-android/daemon/CMakeLists.txt
+
+      - name: Install Jami native build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autopoint gettext libyaml-cpp-dev automake autoconf libtool yasm swig m4 ninja-build
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Set up Android SDK manager
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install pinned Android native toolchains
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2"
+
+      - name: Set up Node for Jami collaborative editor assets
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: vendor/jami-client-android/jami-android/app/src/collabeditor/package-lock.json
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -48,19 +81,16 @@ jobs:
           python -m pip install --disable-pip-version-check cairosvg pillow
           python scripts/generate_brand_assets.py
 
-      # Flutter's included Gradle build uses its own plugin repositories.
-      # Add Maven Central there as well so Kotlin DSL artifacts resolve reliably.
       - name: Configure repositories for Flutter's included Gradle build
         shell: bash
         run: |
           python3 - <<'PY'
           import os
           from pathlib import Path
-
           settings = Path(os.environ["FLUTTER_ROOT"]) / "packages/flutter_tools/gradle/settings.gradle.kts"
           source = settings.read_text()
           if "pluginManagement {" not in source:
-              repositories = """pluginManagement {
+              settings.write_text("""pluginManagement {
               repositories {
                   google()
                   mavenCentral()
@@ -68,8 +98,7 @@ jobs:
               }
           }
 
-          """
-              settings.write_text(repositories + source)
+          """ + source)
           PY
 
       - name: Install Flutter dependencies
@@ -81,15 +110,19 @@ jobs:
       - name: Run channel permission regression tests
         run: flutter test test/channel_permissions_test.dart
 
-      # Build a single APK containing all Flutter-supported Android ABIs.
-      # This is the required universal package; it is larger than split APKs.
-      - name: Build one universal Android APK
+      - name: Build the Jami collaborative editor bundle
+        working-directory: vendor/jami-client-android/jami-android/app/src/collabeditor
+        run: |
+          npm ci --no-audit --no-fund
+          node esbuild.mjs --outdir ../../../../../../build/generated/jami-collabeditor
+
+      - name: Build one universal Android APK with embedded Jami daemon
         run: flutter build apk --release
 
       - name: Upload universal Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: haychat-universal-android-api26-release
+          name: haychat-universal-jami-android-api26-release
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14

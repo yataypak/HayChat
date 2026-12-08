@@ -16,16 +16,15 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SHORT_SERVICE" />
 
-    <!-- Touchscreen and camera are optional so Android TV devices can install HayChat. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.faketouch" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <uses-sdk
-            tools:overrideLibrary="io.wazo.callkeep, net.touchcapture.qr.flutterqr, com.cloudwebrtc.webrtc, org.webrtc, com.it_nomads.fluttersecurestorage, com.pichillilorenzo.flutter_inappwebview, com.example.video_compress, com.otaliastudios.transcoder, com.otaliastudios.opengl, com.kineapps.flutter_file_dialog, com.llfbandit.record, com.pravera.flutter_foreground_task"/>
+    <uses-sdk tools:overrideLibrary="io.wazo.callkeep, net.touchcapture.qr.flutterqr, com.cloudwebrtc.webrtc, org.webrtc, com.it_nomads.fluttersecurestorage, com.pichillilorenzo.flutter_inappwebview, com.example.video_compress, com.otaliastudios.transcoder, com.otaliastudios.opengl, com.kineapps.flutter_file_dialog, com.llfbandit.record, com.pravera.flutter_foreground_task" />
     <application
+        android:name="chat.fluffy.fluffychat.HayChatApplication"
         android:label="HayChat"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/tv_banner"
@@ -51,45 +50,33 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
             </intent-filter>
-
-            <!-- App can open on notification action -->
             <intent-filter>
                 <action android:name="FLUTTER_NOTIFICATION_CLICK" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-
-            <!-- App can open https://matrix.to urls -->
             <intent-filter>
                <action android:name="android.intent.action.VIEW" />
                <category android:name="android.intent.category.DEFAULT" />
                <category android:name="android.intent.category.BROWSABLE" />
                <data android:scheme="https" android:host="matrix.to"/>
             </intent-filter>
-
-            <!-- App can open matrix: uris -->
             <intent-filter>
                <action android:name="android.intent.action.VIEW" />
                <category android:name="android.intent.category.DEFAULT" />
                <category android:name="android.intent.category.BROWSABLE" />
                <data android:scheme="matrix" />
             </intent-filter>
-
-            <!-- App can open im.fluffychat:// uris -->
             <intent-filter>
                <action android:name="android.intent.action.VIEW" />
                <category android:name="android.intent.category.DEFAULT" />
                <category android:name="android.intent.category.BROWSABLE" />
                <data android:scheme="im.fluffychat" android:host="chat" />
             </intent-filter>
-
-            <!-- App can receive shared text -->
             <intent-filter>
                <action android:name="android.intent.action.SEND" />
                <category android:name="android.intent.category.DEFAULT" />
                <data android:mimeType="text/*" />
             </intent-filter>
-
-            <!-- App can receive shared any type of files -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -102,9 +89,12 @@
             </intent-filter>
         </activity>
 
-        <activity
-          android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
-          android:exported="true">
+        <!-- Keep HayChat's Flutter entry point; suppress Jami's separate launcher UI. -->
+        <activity android:name="cx.ring.client.HomeActivity" tools:node="remove" />
+        <activity android:name="cx.ring.tv.main.HomeActivity" tools:node="remove" />
+        <activity android:name="cx.ring.tv.account.TVImportArchiveReceiverActivity" tools:node="remove" />
+
+        <activity android:name="com.linusu.flutter_web_auth_2.CallbackActivity" android:exported="true">
             <intent-filter android:label="flutter_web_auth">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -112,28 +102,15 @@
                 <data android:scheme="im.fluffychat.auth" android:path="/login"/>
             </intent-filter>
         </activity>
-
         <service android:name=".FcmPushService" android:exported="false">
-          <intent-filter>
-            <action android:name="com.google.firebase.MESSAGING_EVENT"/>
-          </intent-filter>
+          <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>
         </service>
-
-        <!-- Workaround so UP reuses the same isolate. -->
         <service android:name="org.unifiedpush.flutter.connector.UnifiedPushService" tools:node="remove" />
         <service android:name=".UnifiedPushService" android:exported="false">
-          <intent-filter>
-            <action android:name="org.unifiedpush.android.connector.PUSH_EVENT"/>
-          </intent-filter>
+          <intent-filter><action android:name="org.unifiedpush.android.connector.PUSH_EVENT"/></intent-filter>
         </service>
-
-        <service
-            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
-            android:foregroundServiceType="camera|microphone|mediaProjection|shortService"
-            android:exported="false" />
-
+        <service android:name="com.pravera.flutter_foreground_task.service.ForegroundService" android:foregroundServiceType="camera|microphone|mediaProjection|shortService" android:exported="false" />
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
-
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc"/>
         <meta-data android:name="flutterEmbedding" android:value="2" />
         <meta-data android:name="android.content.APP_RESTRICTIONS" android:resource="@xml/app_restrictions" />
