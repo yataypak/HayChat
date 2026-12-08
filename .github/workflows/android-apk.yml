@@ -161,8 +161,8 @@ jobs:
       - name: Run Flutter static analysis
         run: flutter analyze
 
-      - name: Run channel permission regression tests
-        run: flutter test test/channel_permissions_test.dart
+      - name: Run Flutter regression tests
+        run: flutter test
 
       - name: Build the Jami collaborative editor bundle
         working-directory: vendor/jami-client-android/jami-android/app/src/collabeditor
