@@ -362,7 +362,7 @@ class _JamiHomePageState extends State<JamiHomePage> {
               if (selected?.isGroup == true)
                 IconButton(
                   tooltip: 'Kanala üye ekle',
-                  onPressed: _busy ? null : () => _addChannelMembers(selected),
+                  onPressed: _busy ? null : () => _addChannelMembers(selected!),
                   icon: const Icon(Icons.person_add_alt_1),
                 ),
               if (account != null && _selectedUri == null)
