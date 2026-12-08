@@ -267,7 +267,7 @@ class _JamiHomePageState extends State<JamiHomePage> {
     members.dispose();
     if (value == null) return;
     final memberUris = value
-        .split(RegExp(r'[,\\n]+'))
+        .split(RegExp(r'[,\n]+'))
         .map((uri) => uri.trim())
         .where((uri) => uri.isNotEmpty)
         .toList();
