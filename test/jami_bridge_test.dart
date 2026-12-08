@@ -69,6 +69,22 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
+  test('parses Jami contact identity and request state', () {
+    final contact = JamiContact.fromMap({
+      'uri': 'jami:peer-123',
+      'ringId': 'peer-123',
+      'username': 'peer_name',
+      'status': 'CONFIRMED',
+      'isBlocked': false,
+    });
+
+    expect(contact.uri, 'jami:peer-123');
+    expect(contact.ringId, 'peer-123');
+    expect(contact.username, 'peer_name');
+    expect(contact.status, 'CONFIRMED');
+    expect(contact.isBlocked, isFalse);
+  });
+
   test('parses live incoming direct and group message events', () {
     final direct = JamiIncomingMessage.fromMap({
       'accountId': 'account-1',
