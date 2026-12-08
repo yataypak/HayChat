@@ -2,7 +2,6 @@ package chat.fluffy.fluffychat
 
 import android.content.Context
 import android.os.Bundle
-import chat.fluffy.fluffychat.HayChatApplication
 import cx.ring.application.JamiApplication
 import io.flutter.embedding.android.FlutterFragment
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -24,7 +23,7 @@ class MainActivity : FlutterFragmentActivity() {
         provideEngine(applicationContext)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
-        // Engine configured by provideEngine.
+        JamiFlutterBridge(this).register(flutterEngine)
     }
 
     override fun createFlutterFragment(): FlutterFragment =
