@@ -143,6 +143,19 @@ class JamiBridge {
     );
   }
 
+  static Future<List<JamiContact>> listContacts({
+    required String accountId,
+  }) async {
+    final values = await _channel.invokeListMethod<dynamic>(
+      'contacts.list',
+      <String, Object?>{'accountId': accountId},
+    );
+    return (values ?? const <dynamic>[])
+        .whereType<Map<dynamic, dynamic>>()
+        .map(JamiContact.fromMap)
+        .toList(growable: false);
+  }
+
   static Future<void> addContact({
     required String accountId,
     required String uri,
@@ -152,6 +165,30 @@ class JamiBridge {
       <String, Object?>{'accountId': accountId, 'uri': uri},
     );
   }
+}
+
+class JamiContact {
+  const JamiContact({
+    required this.uri,
+    required this.ringId,
+    required this.username,
+    required this.status,
+    required this.isBlocked,
+  });
+
+  final String uri;
+  final String ringId;
+  final String username;
+  final String status;
+  final bool isBlocked;
+
+  factory JamiContact.fromMap(Map<dynamic, dynamic> map) => JamiContact(
+        uri: map['uri'] as String? ?? '',
+        ringId: map['ringId'] as String? ?? '',
+        username: map['username'] as String? ?? '',
+        status: map['status'] as String? ?? 'NO_REQUEST',
+        isBlocked: map['isBlocked'] == true,
+      );
 }
 
 class JamiIncomingMessage {
