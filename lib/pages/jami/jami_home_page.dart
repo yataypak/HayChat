@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:collection/collection.dart';
-
 import 'package:fluffychat/services/jami_bridge.dart';
 import 'package:fluffychat/services/jami_session.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Jami-first HayChat home. The existing Matrix screens remain available while
@@ -153,22 +153,50 @@ class _JamiHomePageState extends State<JamiHomePage> {
   }
 
   Future<void> _createGroup() async {
+    final channelName = TextEditingController();
+    final description = TextEditingController();
     final members = TextEditingController();
-    final values = await showDialog<String>(
+    final values = await showDialog<Map<String, String>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Grup sohbeti oluştur'),
+        title: const Text('Kanal oluştur'),
         content: SizedBox(
-          width: 420,
-          child: TextField(
-            controller: members,
-            autofocus: true,
-            minLines: 2,
-            maxLines: 5,
-            decoration: const InputDecoration(
-              labelText: 'Jami kişi kimlikleri',
-              hintText: 'Her satıra veya virgülle ayırarak yaz',
-              helperText: 'En az bir kişi eklemelisin.',
+          width: 440,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: channelName,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Kanal adı',
+                    hintText: 'Örn. HayChat Teknoloji',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: description,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: const InputDecoration(
+                    labelText: 'Açıklama',
+                    hintText: 'Kanalın amacı ve konusu',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: members,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    labelText: 'Üye Jami kimlikleri',
+                    hintText: 'Her satıra veya virgülle ayırarak yaz',
+                    helperText: 'Kanalı başlatmak için en az bir üye ekle.',
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -178,23 +206,164 @@ class _JamiHomePageState extends State<JamiHomePage> {
             child: const Text('Vazgeç'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, members.text),
-            child: const Text('Grubu oluştur'),
+            onPressed: () => Navigator.pop(dialogContext, {
+              'title': channelName.text.trim(),
+              'description': description.text.trim(),
+              'members': members.text,
+            }),
+            child: const Text('Kanalı oluştur'),
           ),
         ],
       ),
     );
+    channelName.dispose();
+    description.dispose();
     members.dispose();
-    if (values == null) return;
-    final memberUris = values.split(RegExp(r'[,\n]+'))
+    if (values == null || values['title']!.isEmpty) return;
+    final memberUris = values['members']!.split(RegExp(r'[,\n]+'))
         .map((value) => value.trim())
         .where((value) => value.isNotEmpty)
         .toList();
     if (memberUris.isEmpty) return;
     await _perform(() async {
-      final conversation = await _session.createGroup(memberUris);
+      final conversation = await _session.createGroup(
+        memberUris: memberUris,
+        title: values['title']!,
+        description: values['description'] ?? '',
+      );
+      await _session.refreshConversations();
       if (mounted) setState(() => _selectedUri = conversation.uri);
     });
+  }
+
+  Future<void> _editChannelProfile(JamiConversation conversation) async {
+    final channelName = TextEditingController(text: conversation.title);
+    final description = TextEditingController(text: conversation.description);
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Kanal bilgilerini düzenle'),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: channelName,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Kanal adı'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: description,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'Açıklama'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Vazgeç'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, {
+              'title': channelName.text.trim(),
+              'description': description.text.trim(),
+            }),
+            child: const Text('Kaydet'),
+          ),
+        ],
+      ),
+    );
+    channelName.dispose();
+    description.dispose();
+    if (values == null || values['title']!.isEmpty) return;
+    await _perform(() => _session.updateChannelProfile(
+          conversationUri: conversation.uri,
+          title: values['title']!,
+          description: values['description'] ?? '',
+        ));
+  }
+
+  Future<void> _addChannelMembers(JamiConversation conversation) async {
+    final contacts = _session.contacts
+        .where((contact) => !contact.isBlocked && contact.uri.isNotEmpty)
+        .toList(growable: false);
+    if (contacts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Önce Jami kişilerinizi ekleyin; ardından kanala davet edebilirsiniz.'),
+        ),
+      );
+      return;
+    }
+
+    final selectedUris = <String>{};
+    final memberUris = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Kanala üye ekle'),
+          content: SizedBox(
+            width: 440,
+            height: 360,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: contacts.length,
+              itemBuilder: (context, index) {
+                final contact = contacts[index];
+                final label = contact.username.isNotEmpty
+                    ? contact.username
+                    : contact.ringId;
+                return CheckboxListTile(
+                  value: selectedUris.contains(contact.uri),
+                  title: Text(
+                    label.isEmpty ? contact.uri : label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    contact.uri,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onChanged: (checked) => setDialogState(() {
+                    if (checked == true) {
+                      selectedUris.add(contact.uri);
+                    } else {
+                      selectedUris.remove(contact.uri);
+                    }
+                  }),
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Vazgeç'),
+            ),
+            FilledButton(
+              onPressed: selectedUris.isEmpty
+                  ? null
+                  : () => Navigator.pop(
+                        dialogContext,
+                        selectedUris.toList(growable: false),
+                      ),
+              child: const Text('Seçilenleri davet et'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (memberUris == null || memberUris.isEmpty) return;
+    await _perform(() => _session.addChannelMembers(
+          conversationUri: conversation.uri,
+          memberUris: memberUris,
+        ));
   }
 
   Future<void> _openConversation(JamiConversation conversation) async {
@@ -202,6 +371,26 @@ class _JamiHomePageState extends State<JamiHomePage> {
       await _session.loadMessages(conversation.uri);
       if (mounted) setState(() => _selectedUri = conversation.uri);
     });
+  }
+
+  Future<void> _showMessageActions(String messageText) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: ListTile(
+          leading: const Icon(Icons.copy_rounded),
+          title: const Text('Mesajı kopyala'),
+          onTap: () => Navigator.pop(sheetContext, 'copy'),
+        ),
+      ),
+    );
+    if (action != 'copy' || messageText.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: messageText));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mesaj panoya kopyalandı.')),
+      );
+    }
   }
 
   Future<void> _sendMessage() async {
@@ -223,7 +412,9 @@ class _JamiHomePageState extends State<JamiHomePage> {
         final selected = _session.conversations.where(
           (item) => item.uri == _selectedUri,
         ).firstOrNull;
-        return Scaffold(
+        return DefaultTabController(
+          length: 2,
+          child: Scaffold(
           appBar: AppBar(
             leading: _selectedUri != null
                 ? IconButton(
@@ -265,6 +456,35 @@ class _JamiHomePageState extends State<JamiHomePage> {
               ],
             ),
             actions: [
+              if (_session.accounts.length > 1)
+                PopupMenuButton<String>(
+                  tooltip: 'Hesap değiştir',
+                  icon: const Icon(Icons.switch_account),
+                  onSelected: (accountId) => _perform(
+                    () => _session.selectAccount(accountId),
+                  ),
+                  itemBuilder: (context) => _session.accounts
+                      .where((item) => item.enabled)
+                      .map(
+                        (item) => PopupMenuItem<String>(
+                          value: item.id,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  item.alias.isEmpty ? item.id : item.alias,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (item.id == account?.id)
+                                const Icon(Icons.check_rounded, size: 18),
+                            ],
+                          ),
+                        ),
+                      )
+                      .toList(growable: false),
+                ),
               IconButton(
                 tooltip: 'Yenile',
                 onPressed: _busy ? null : () => _perform(_session.refresh),
@@ -272,9 +492,21 @@ class _JamiHomePageState extends State<JamiHomePage> {
               ),
               if (account != null && _selectedUri == null)
                 IconButton(
-                  tooltip: 'Grup oluştur',
+                  tooltip: 'Kanal oluştur',
                   onPressed: _busy ? null : _createGroup,
                   icon: const Icon(Icons.group_add),
+                ),
+              if (selected?.isGroup == true)
+                IconButton(
+                  tooltip: 'Kanal bilgilerini düzenle',
+                  onPressed: _busy ? null : () => _editChannelProfile(selected!),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+              if (selected?.isGroup == true)
+                IconButton(
+                  tooltip: 'Kanala üye ekle',
+                  onPressed: _busy ? null : () => _addChannelMembers(selected!),
+                  icon: const Icon(Icons.person_add_alt_1),
                 ),
               if (account != null && _selectedUri == null)
                 IconButton(
@@ -289,6 +521,14 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   icon: const Icon(Icons.add),
                 ),
             ],
+            bottom: selected == null && account != null
+                ? const TabBar(
+                    tabs: [
+                      Tab(text: 'Sohbetler'),
+                      Tab(text: 'Kanallar'),
+                    ],
+                  )
+                : null,
           ),
           body: _session.isLoading && _session.accounts.isEmpty
               ? const Center(child: CircularProgressIndicator())
@@ -296,7 +536,12 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   ? _buildWelcome(context)
                   : selected != null
                       ? _buildChat(context, selected)
-                      : _buildConversationList(context),
+                      : TabBarView(
+                          children: [
+                            _buildConversationList(context, channels: false),
+                            _buildConversationList(context, channels: true),
+                          ],
+                        ),
           floatingActionButton: account != null && _selectedUri == null
               ? FloatingActionButton.extended(
                   onPressed: _busy ? null : _addContact,
@@ -304,6 +549,7 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   label: const Text('Yeni sohbet'),
                 )
               : null,
+          ),
         );
       },
     );
@@ -356,8 +602,10 @@ class _JamiHomePageState extends State<JamiHomePage> {
     );
   }
 
-  Widget _buildConversationList(BuildContext context) {
-    final conversations = _session.conversations;
+  Widget _buildConversationList(BuildContext context, {required bool channels}) {
+    final conversations = _session.conversations
+        .where((conversation) => conversation.isGroup == channels)
+        .toList(growable: false);
     if (conversations.isEmpty) {
       return Center(
         child: Padding(
@@ -368,16 +616,18 @@ class _JamiHomePageState extends State<JamiHomePage> {
               const Icon(Icons.forum_outlined, size: 52),
               const SizedBox(height: 12),
               Text(
-                'Henüz sohbet yok',
+                channels ? 'Henüz kanal yok' : 'Henüz sohbet yok',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              const Text('Bir Jami kişisi ekleyerek ilk sohbetini başlat.'),
+              Text(channels
+                  ? 'Üyeleri davet ederek ilk kanalını oluştur.'
+                  : 'Bir Jami kişisi ekleyerek ilk sohbetini başlat.'),
               const SizedBox(height: 18),
               FilledButton.icon(
-                onPressed: _busy ? null : _addContact,
-                icon: const Icon(Icons.person_add_alt_1),
-                label: const Text('Kişi ekle'),
+                onPressed: _busy ? null : (channels ? _createGroup : _addContact),
+                icon: Icon(channels ? Icons.group_add : Icons.person_add_alt_1),
+                label: Text(channels ? 'Kanal oluştur' : 'Kişi ekle'),
               ),
             ],
           ),
@@ -428,8 +678,14 @@ class _JamiHomePageState extends State<JamiHomePage> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) {
                     final message = messages[index];
-                    return Align(
-                      alignment: message.incoming
+                    final isIncoming = message.incoming;
+                    final time = _messageTime(message.timestamp);
+                    final author = message.author.trim();
+                    final colors = Theme.of(context).colorScheme;
+                    return GestureDetector(
+                      onLongPress: () => _showMessageActions(message.text),
+                      child: Align(
+                      alignment: isIncoming
                           ? Alignment.centerLeft
                           : Alignment.centerRight,
                       child: Container(
@@ -440,12 +696,48 @@ class _JamiHomePageState extends State<JamiHomePage> {
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color: message.incoming
-                              ? Theme.of(context).colorScheme.surfaceContainerHighest
-                              : Theme.of(context).colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(16),
+                          color: isIncoming
+                              ? colors.surfaceContainerHighest
+                              : colors.primaryContainer,
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(isIncoming ? 4 : 16),
+                            bottomRight: Radius.circular(isIncoming ? 16 : 4),
+                          ),
                         ),
-                        child: Text(message.text),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isIncoming && author.isNotEmpty) ...[
+                              Text(
+                                author,
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                            ],
+                            SelectableText(message.text),
+                            if (time.isNotEmpty) ...[
+                              const SizedBox(height: 5),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  time,
+                                  style: Theme.of(context).textTheme.labelSmall
+                                      ?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                       ),
                     );
                   },
@@ -492,10 +784,24 @@ class _JamiHomePageState extends State<JamiHomePage> {
     );
   }
 
+  String _messageTime(int timestamp) {
+    if (timestamp <= 0) return '';
+    final date = DateTime.fromMillisecondsSinceEpoch(
+      timestamp * 1000,
+      isUtc: true,
+    ).toLocal();
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
   String _conversationTitle(JamiConversation conversation) {
     final contact = _session.contacts.where(
       (item) => item.uri == conversation.uri || item.ringId == conversation.uri,
     ).firstOrNull;
+    if (conversation.isGroup && conversation.title.isNotEmpty) {
+      return conversation.title;
+    }
     if (contact != null && contact.username.isNotEmpty) {
       return contact.username;
     }

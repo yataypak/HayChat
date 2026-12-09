@@ -3,10 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import 'dart:developer';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:fluffychat/config/app_config.dart';
 import 'package:fluffychat/config/routes.dart';
 import 'package:fluffychat/config/setting_keys.dart';
 import 'package:fluffychat/config/themes.dart';
@@ -60,27 +57,6 @@ class FluffyChatApp extends StatelessWidget {
         return '/';
       }
 
-      if (state.uri.scheme == 'matrix') {
-        debugger();
-        final type = state.uri.pathSegments.first;
-        final id = state.uri.pathSegments[1];
-        switch (type) {
-          case 'roomid':
-            final roomId = '!$id';
-            return '/rooms/$roomId';
-          case 'r':
-            final alias = '#$id';
-            return '/rooms/newprivatechat#$alias';
-          case 'u':
-            final userId = '@$id';
-            return '/rooms/newprivatechat#$userId';
-        }
-      }
-
-      // Pass deep links to app:
-      if (state.uri.toString().startsWith(AppConfig.deepLinkPrefix)) {
-        return '/rooms/newprivatechat#${state.uri}';
-      }
       return null;
     },
   );

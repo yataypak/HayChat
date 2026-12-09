@@ -2,9 +2,9 @@ name: HayChat Universal Android APK
 
 on:
   push:
-    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26, feat/embed-jami-runtime]
+    branches: [main, feat/fluffychat-base-import, restore/haychat-source-base, feat/universal-android-apk-api26, feat/embed-jami-runtime, feat/jami-channel-profiles]
   pull_request:
-    branches: [main]
+    branches: [main, feat/embed-jami-runtime]
   workflow_dispatch:
 
 concurrency:
@@ -34,10 +34,64 @@ jobs:
           git -C vendor/jami-client-android submodule update --init daemon
           test -f vendor/jami-client-android/daemon/CMakeLists.txt
 
+      - name: Patch GnuTLS CRAU annotation for Android Clang
+        shell: bash
+        run: |
+          set -euo pipefail
+          contrib="vendor/jami-client-android/daemon/contrib"
+          patch_file="$contrib/src/gnutls/0001-fix-crau-maybe-unused.patch"
+          cat > "$patch_file" <<'PATCH'
+          --- a/lib/crau/crau.h
+          +++ b/lib/crau/crau.h
+          @@ -251,10 +251,9 @@
+           # else
+           
+           # ifndef CRAU_MAYBE_UNUSED
+          -# if defined(__has_c_attribute)
+          -# if __has_c_attribute (__maybe_unused__)
+          -# define CRAU_MAYBE_UNUSED [[__maybe_unused__]]
+          -# endif
+          +# if defined(__has_c_attribute) && \
+          + __has_c_attribute (__maybe_unused__)
+          +# define CRAU_MAYBE_UNUSED [[__maybe_unused__]]
+           # elif defined(__GNUC__)
+          PATCH
+          python3 - <<'PY'
+          from pathlib import Path
+          rules = Path("vendor/jami-client-android/daemon/contrib/src/gnutls/rules.mak")
+          source = rules.read_text()
+          marker = "\t$(UNPACK)\n"
+          apply = "\t$(APPLY) $(SRC)/gnutls/0001-fix-crau-maybe-unused.patch\n"
+          if apply not in source:
+              if marker not in source:
+                  raise SystemExit("GnuTLS unpack rule not found; refusing unsafe patch")
+              source = source.replace(marker, marker + apply, 1)
+              rules.write_text(source)
+          PY
+
       - name: Install Jami native build prerequisites
         run: |
           sudo apt-get update
           sudo apt-get install -y autopoint gettext libyaml-cpp-dev automake autoconf libtool yasm swig m4 ninja-build
+
+      - name: Pre-fetch and verify Jami Android native source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          tarballs="vendor/jami-client-android/daemon/contrib/tarballs"
+          mkdir -p "$tarballs"
+          file="$tarballs/libiconv-1.18.tar.gz"
+          if [[ ! -s "$file" ]]; then
+            tmp="$file.part"
+            curl --fail --location --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 30 \
+              "https://ftpmirror.gnu.org/libiconv/libiconv-1.18.tar.gz" -o "$tmp" || {
+                rm -f "$tmp"
+                curl --fail --location --retry 8 --retry-all-errors --retry-delay 3 --connect-timeout 30 \
+                  "https://ftp.gnu.org/gnu/libiconv/libiconv-1.18.tar.gz" -o "$tmp"
+              }
+            mv "$tmp" "$file"
+          fi
+          echo "a55eb3b7b785a78ab8918db8af541c9e11deb5ff4f89d54483287711ed797d87848ce0eafffa7ce26d9a7adb4b5a9891cb484f94bd4f51d3ce97a6a47b4c719a  $file" | sha512sum --check
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -53,7 +107,23 @@ jobs:
       - name: Install pinned Android native toolchains
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.1.2"
+          sdkmanager --channel=3 "platforms;android-36" "build-tools;36.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+
+      - name: Pin CMake for Jami native contrib sub-builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$sdk_root" ]]; then
+            echo "Android SDK path is not configured" >&2
+            exit 1
+          fi
+          cmake_bin="$sdk_root/cmake/3.22.1/bin"
+          test -x "$cmake_bin/cmake"
+          echo "$cmake_bin" >> "$GITHUB_PATH"
+          export PATH="$cmake_bin:$PATH"
+          cmake --version
+          cmake --version | grep -Eq "^cmake version 3\\.22\\.1([[:space:]-]|$)"
 
       - name: Set up Node for Jami collaborative editor assets
         uses: actions/setup-node@v4
@@ -107,8 +177,16 @@ jobs:
       - name: Run Flutter static analysis
         run: flutter analyze
 
-      - name: Run channel permission regression tests
-        run: flutter test test/channel_permissions_test.dart
+      - name: Run Flutter regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' test_files < <(find test -type f -name '*_test.dart' ! -path 'test/screenshots/*' -print0)
+          if ((${#test_files[@]} == 0)); then
+            echo 'No Flutter regression tests were discovered' >&2
+            exit 1
+          fi
+          flutter test "${test_files[@]}"
 
       - name: Build the Jami collaborative editor bundle
         working-directory: vendor/jami-client-android/jami-android/app/src/collabeditor

@@ -12,7 +12,7 @@ val jamiRoot = rootProject.projectDir.resolve("../vendor/jami-client-android/jam
 android {
     namespace = "cx.ring"
     compileSdk = 36
-    ndkVersion = "30.0.16248370"
+    ndkVersion = "26.1.10909125"
 
     defaultConfig {
         minSdk = 26
@@ -63,7 +63,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("../../vendor/jami-client-android/daemon/CMakeLists.txt")
-            version = "4.1.2"
+            version = "3.22.1"
         }
     }
 }

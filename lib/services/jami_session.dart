@@ -23,6 +23,7 @@ class JamiSession extends ChangeNotifier {
   Object? _lastError;
   bool _disposed = false;
   int _refreshGeneration = 0;
+  int _messageLoadGeneration = 0;
 
   JamiRuntimeStatus? get runtime => _runtime;
   List<JamiAccount> get accounts => List.unmodifiable(_accounts);
@@ -110,6 +111,7 @@ class JamiSession extends ChangeNotifier {
     _activeAccountId = accountId;
     _activeConversationUri = null;
     _messages.clear();
+    _messageLoadGeneration++;
     final generation = ++_refreshGeneration;
     _loading = true;
     _notifyIfAlive();
@@ -146,10 +148,19 @@ class JamiSession extends ChangeNotifier {
 
   Future<void> loadMessages(String conversationUri) async {
     final accountId = _requireAccount();
+    final generation = ++_messageLoadGeneration;
     final messages = await JamiBridge.listMessages(
       accountId: accountId,
       conversationUri: conversationUri,
     );
+    // Account switches and newer conversation selections invalidate this
+    // response. Without this guard, a slow request can restore messages from
+    // the previous account or reopen a conversation the user already left.
+    if (_disposed ||
+        generation != _messageLoadGeneration ||
+        accountId != _activeAccountId) {
+      return;
+    }
     _messages[conversationUri] = messages;
     _activeConversationUri = conversationUri;
     _notifyIfAlive();
@@ -174,18 +185,70 @@ class JamiSession extends ChangeNotifier {
     _notifyIfAlive();
   }
 
-  Future<JamiConversation> createGroup(List<String> memberUris) async {
+  Future<JamiConversation> createGroup({
+    required List<String> memberUris,
+    required String title,
+    String description = '',
+  }) async {
     final members = memberUris.map((uri) => uri.trim()).where((uri) => uri.isNotEmpty).toSet().toList();
     if (members.isEmpty) {
-      throw ArgumentError('At least one group member is required');
+      throw ArgumentError('At least one channel member is required');
+    }
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) {
+      throw ArgumentError('Channel name is required');
     }
     final conversation = await JamiBridge.createGroup(
       accountId: _requireAccount(),
       memberUris: members,
+      title: cleanTitle,
+      description: description.trim(),
     );
     await refreshConversations();
     await loadMessages(conversation.uri);
     return conversation;
+  }
+
+  Future<void> updateChannelProfile({
+    required String conversationUri,
+    required String title,
+    String description = '',
+  }) async {
+    final cleanTitle = title.trim();
+    if (cleanTitle.isEmpty) {
+      throw ArgumentError('Channel name is required');
+    }
+    final accountId = _requireAccount();
+    _requireChannel(conversationUri);
+    await JamiBridge.updateGroupProfile(
+      accountId: accountId,
+      conversationUri: conversationUri,
+      title: cleanTitle,
+      description: description.trim(),
+    );
+    await refreshConversations();
+  }
+
+  Future<void> addChannelMembers({
+    required String conversationUri,
+    required List<String> memberUris,
+  }) async {
+    final members = memberUris
+        .map((uri) => uri.trim())
+        .where((uri) => uri.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (members.isEmpty) {
+      throw ArgumentError('At least one channel member is required');
+    }
+    final accountId = _requireAccount();
+    _requireChannel(conversationUri);
+    await JamiBridge.addGroupMembers(
+      accountId: accountId,
+      conversationUri: conversationUri,
+      memberUris: members,
+    );
+    await refreshConversations();
   }
 
   void _onIncomingMessage(JamiIncomingMessage event) {
@@ -196,6 +259,22 @@ class JamiSession extends ChangeNotifier {
       unawaited(loadMessages(event.conversationUri));
     }
     unawaited(refreshConversations());
+  }
+
+  void _requireChannel(String conversationUri) {
+    final exists = _conversations.any(
+      (conversation) =>
+          conversation.uri == conversationUri &&
+          conversation.accountId == _activeAccountId &&
+          conversation.isGroup,
+    );
+    if (!exists) {
+      throw ArgumentError.value(
+        conversationUri,
+        'conversationUri',
+        'An active Jami channel is required',
+      );
+    }
   }
 
   String _requireAccount() {
@@ -214,6 +293,7 @@ class JamiSession extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _refreshGeneration++;
+    _messageLoadGeneration++;
     _incomingSubscription?.cancel();
     super.dispose();
   }

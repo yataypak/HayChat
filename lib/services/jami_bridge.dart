@@ -119,13 +119,37 @@ class JamiBridge {
   static Future<JamiConversation> createGroup({
     required String accountId,
     required List<String> memberUris,
+    required String title,
+    String description = '',
   }) async {
     final value = await _channel.invokeMapMethod<String, dynamic>(
       'groups.create',
-      <String, Object?>{'accountId': accountId, 'members': memberUris},
+      <String, Object?>{
+        'accountId': accountId,
+        'members': memberUris,
+        'title': title,
+        'description': description,
+      },
     );
     if (value == null) throw StateError('Jami did not return the new group');
     return JamiConversation.fromMap(value);
+  }
+
+  static Future<void> updateGroupProfile({
+    required String accountId,
+    required String conversationUri,
+    required String title,
+    required String description,
+  }) async {
+    await _channel.invokeMethod<bool>(
+      'groups.updateProfile',
+      <String, Object?>{
+        'accountId': accountId,
+        'conversationUri': conversationUri,
+        'title': title,
+        'description': description,
+      },
+    );
   }
 
   static Future<void> addGroupMembers({
@@ -267,6 +291,8 @@ class JamiConversation {
     required this.uri,
     required this.accountId,
     required this.isGroup,
+    required this.title,
+    required this.description,
     required this.mode,
     required this.lastMessage,
     required this.lastMessageAt,
@@ -275,6 +301,8 @@ class JamiConversation {
   final String uri;
   final String accountId;
   final bool isGroup;
+  final String title;
+  final String description;
   final String mode;
   final String lastMessage;
   final int lastMessageAt;
@@ -284,6 +312,8 @@ class JamiConversation {
         uri: map['uri'] as String? ?? '',
         accountId: map['accountId'] as String? ?? '',
         isGroup: map['isGroup'] == true,
+        title: map['title'] as String? ?? '',
+        description: map['description'] as String? ?? '',
         mode: map['mode'] as String? ?? '',
         lastMessage: map['lastMessage'] as String? ?? '',
         lastMessageAt: (map['lastMessageAt'] as num?)?.toInt() ?? 0,

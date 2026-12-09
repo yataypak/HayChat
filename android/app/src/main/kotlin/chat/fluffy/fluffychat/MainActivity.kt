@@ -150,7 +150,9 @@ class MainActivity : FlutterFragmentActivity() {
                                 mapOf(
                                     "uri" to conversation.uri.uri,
                                     "accountId" to conversation.accountId,
-                                    "isGroup" to conversation.isSwarm,
+                                    "isGroup" to conversation.isSwarmGroup(),
+                                    "title" to (conversation.profile.blockingFirst().displayName ?: ""),
+                                    "description" to (conversation.profile.blockingFirst().description ?: ""),
                                     "mode" to conversation.mode.blockingFirst().name,
                                     "lastMessage" to (conversation.lastEvent?.body ?: ""),
                                     "lastMessageAt" to (conversation.lastEvent?.timestamp ?: 0L)
@@ -165,7 +167,9 @@ class MainActivity : FlutterFragmentActivity() {
                                     mapOf(
                                         "uri" to conversation.uri.uri,
                                         "accountId" to conversation.accountId,
-                                        "isGroup" to conversation.isSwarm,
+                                        "isGroup" to conversation.isSwarmGroup(),
+                                        "title" to (conversation.profile.blockingFirst().displayName ?: ""),
+                                        "description" to (conversation.profile.blockingFirst().description ?: ""),
                                         "mode" to conversation.mode.blockingFirst().name,
                                         "lastMessage" to (conversation.lastEvent?.body ?: ""),
                                         "lastMessageAt" to (conversation.lastEvent?.timestamp ?: 0L)
@@ -209,13 +213,40 @@ class MainActivity : FlutterFragmentActivity() {
                                 val accountId = call.argument<String>("accountId")
                                     ?: throw IllegalArgumentException("accountId is required")
                                 val members = call.argument<List<String>>("members") ?: emptyList()
+                                val title = call.argument<String>("title")?.trim().orEmpty()
+                                val description = call.argument<String>("description")?.trim().orEmpty()
                                 require(members.isNotEmpty()) { "At least one member is required" }
+                                require(title.isNotBlank()) { "Channel name is required" }
                                 val conversation = app.mAccountService.startConversation(accountId, members).blockingGet()
+                                app.mAccountService.updateConversationInfo(
+                                    accountId,
+                                    conversation.uri.rawRingId,
+                                    mapOf("title" to title, "description" to description)
+                                ).blockingAwait()
+                                val profile = conversation.profile.blockingFirst()
                                 mapOf(
                                     "uri" to conversation.uri.uri,
                                     "accountId" to conversation.accountId,
-                                    "isGroup" to true
+                                    "isGroup" to conversation.isSwarmGroup(),
+                                    "title" to (profile.displayName ?: title),
+                                    "description" to (profile.description ?: description)
                                 )
+                            }
+                            "groups.updateProfile" -> {
+                                val accountId = call.argument<String>("accountId")
+                                    ?: throw IllegalArgumentException("accountId is required")
+                                val conversationUri = call.argument<String>("conversationUri")
+                                    ?: throw IllegalArgumentException("conversationUri is required")
+                                val title = call.argument<String>("title")?.trim().orEmpty()
+                                val description = call.argument<String>("description")?.trim().orEmpty()
+                                require(title.isNotBlank()) { "Channel name is required" }
+                                val conversationId = JamiUri.fromString(conversationUri).rawRingId
+                                app.mAccountService.updateConversationInfo(
+                                    accountId,
+                                    conversationId,
+                                    mapOf("title" to title, "description" to description)
+                                ).blockingAwait()
+                                true
                             }
                             "groups.addMembers" -> {
                                 val accountId = call.argument<String>("accountId")
