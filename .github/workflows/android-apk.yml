@@ -123,7 +123,7 @@ jobs:
           echo "$cmake_bin" >> "$GITHUB_PATH"
           export PATH="$cmake_bin:$PATH"
           cmake --version
-          test "$(cmake --version | head -n 1)" = "cmake version 3.22.1"
+          cmake --version | grep -Eq "^cmake version 3\\.22\\.1([[:space:]-]|$)"
 
       - name: Set up Node for Jami collaborative editor assets
         uses: actions/setup-node@v4
